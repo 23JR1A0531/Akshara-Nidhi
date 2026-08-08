@@ -1,0 +1,1506 @@
+/* =========================================
+   GLOBAL
+========================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", Arial, sans-serif;
+  background:
+    radial-gradient(
+      circle at top center,
+      #1e3a8a 0%,
+      #0b0f19 42%,
+      #050816 100%
+    );
+  color: white;
+}
+
+
+/* =========================================
+   MAIN CONTAINER
+========================================= */
+
+.container {
+  min-height: 100vh;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 30px;
+}
+
+
+/* =========================================
+   TWO SEPARATE BOXES
+========================================= */
+
+.auth-layout {
+  width: 100%;
+  max-width: 1150px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 90px;
+
+  padding: 65px;
+
+  background: rgba(255, 255, 255, 0.06);
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  border-radius: 30px;
+
+  backdrop-filter: blur(15px);
+
+  box-shadow:
+    0 0 40px rgba(37, 99, 235, 0.15),
+    0 20px 65px rgba(0, 0, 0, 0.35);
+}
+
+
+/* =========================================
+   FORM BOX
+========================================= */
+
+.form-box,
+.document-box {
+  flex: 1;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* =========================================
+   FORM CONTENT
+========================================= */
+
+.form-content {
+  width: 100%;
+  max-width: 390px;
+
+  text-align: center;
+}
+
+
+/* =========================================
+   LOGO / HEADING
+========================================= */
+
+.form-content h1 {
+  margin: 0 0 12px;
+
+  font-size: 34px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.5px;
+
+  color: white;
+}
+
+
+/* =========================================
+   SUBTITLE
+========================================= */
+
+.subtitle {
+  margin: 0;
+
+  color: #9ca3af;
+
+  font-size: 15px;
+
+  line-height: 1.5;
+}
+
+
+/* =========================================
+   GOLD LINE
+========================================= */
+
+.gold-line {
+  width: 42px;
+
+  height: 2px;
+
+  background: #d4af37;
+
+  margin: 20px auto 28px;
+
+  border-radius: 2px;
+}
+
+
+/* =========================================
+   FORM AREA
+========================================= */
+
+.form-area {
+  width: 100%;
+}
+
+
+/* =========================================
+   INPUTS
+========================================= */
+
+.form-area input,
+.form-area select {
+  width: 100%;
+
+  padding: 14px 15px;
+
+  margin-bottom: 15px;
+
+  background: #111827;
+
+  border: 1px solid #374151;
+
+  border-radius: 10px;
+
+  color: white;
+
+  font-size: 14px;
+
+  outline: none;
+
+  transition: all 0.25s ease;
+}
+
+
+/* Input placeholder */
+
+.form-area input::placeholder {
+  color: #6b7280;
+}
+
+
+/* Focus */
+
+.form-area input:focus,
+.form-area select:focus {
+  border-color: #2563eb;
+
+  box-shadow:
+    0 0 0 2px rgba(37, 99, 235, 0.12);
+
+  background: #0f172a;
+}
+
+
+/* Gender dropdown */
+
+.form-area select {
+  color: #9ca3af;
+
+  cursor: pointer;
+}
+
+.form-area select option {
+  background: #111827;
+
+  color: white;
+}
+
+
+/* =========================================
+   PRIMARY BUTTON
+========================================= */
+
+.primary-button {
+  width: 100%;
+
+  padding: 14px;
+
+  margin-top: 4px;
+
+  border: none;
+
+  border-radius: 10px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #2563eb,
+      #1e40af
+    );
+
+  color: white;
+
+  font-size: 15px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: all 0.25s ease;
+}
+
+
+/* Button hover */
+
+.primary-button:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 8px 22px rgba(37, 99, 235, 0.35);
+}
+
+
+/* =========================================
+   SWITCH LOGIN / REGISTER
+========================================= */
+
+.switch-text {
+  margin-top: 20px;
+
+  color: #9ca3af;
+
+  font-size: 14px;
+}
+
+
+/* Clickable text */
+
+.switch-text span {
+  color: #d4af37;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: color 0.2s ease;
+}
+
+.switch-text span:hover {
+  color: #f5c542;
+}
+
+
+/* =========================================
+   DOCUMENT BOX
+========================================= */
+
+.document-box {
+  flex: 1;
+
+  min-height: 560px;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  padding: 45px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(37, 99, 235, 0.16),
+      rgba(255, 255, 255, 0.04)
+    );
+
+  border: 1px solid rgba(37, 99, 235, 0.25);
+
+  border-radius: 22px;
+
+  backdrop-filter: blur(15px);
+
+  box-shadow:
+    0 0 35px rgba(37, 99, 235, 0.16),
+    0 15px 40px rgba(0, 0, 0, 0.3);
+
+  overflow: hidden;
+}
+
+
+/* =========================================
+   DOCUMENT CONTENT
+========================================= */
+
+.document-content {
+  width: 100%;
+
+  max-width: 390px;
+
+  text-align: center;
+}
+
+
+/* =========================================
+   DOCUMENT ANIMATION AREA
+========================================= */
+
+.document-animation {
+  position: relative;
+
+  width: 180px;
+
+  height: 200px;
+
+  margin: 0 auto 25px;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+}
+
+
+/* =========================================
+   DOCUMENT PAPER
+========================================= */
+
+.document-paper {
+  position: relative;
+
+  width: 125px;
+
+  height: 160px;
+
+  background: #ffffff;
+
+  border-radius: 8px;
+
+  transform: rotate(-4deg);
+
+  box-shadow:
+    0 15px 30px rgba(0, 0, 0, 0.35);
+
+  animation: documentFloat 4s ease-in-out infinite;
+}
+
+
+/* Paper fold */
+
+.paper-fold {
+  position: absolute;
+
+  top: 0;
+
+  right: 0;
+
+  width: 30px;
+
+  height: 30px;
+
+  background: #dbeafe;
+
+  clip-path: polygon(
+    0 0,
+    100% 100%,
+    0 100%
+  );
+}
+
+
+/* =========================================
+   PAPER LINES
+========================================= */
+
+.paper-line {
+  position: absolute;
+
+  left: 20px;
+
+  height: 5px;
+
+  border-radius: 5px;
+
+  background: #cbd5e1;
+}
+
+.paper-line.long {
+  top: 48px;
+
+  width: 80px;
+}
+
+.paper-line.medium {
+  top: 65px;
+
+  width: 60px;
+}
+
+.paper-line.short {
+  top: 82px;
+
+  width: 42px;
+}
+
+
+/* =========================================
+   CERTIFICATE SEAL
+========================================= */
+
+.certificate-seal {
+  position: absolute;
+
+  right: 18px;
+
+  bottom: 20px;
+
+  width: 35px;
+
+  height: 35px;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  border-radius: 50%;
+
+  border: 2px solid #d4af37;
+
+  color: #d4af37;
+
+  font-size: 18px;
+
+  font-weight: bold;
+}
+
+
+/* =========================================
+   FLOATING STARS
+========================================= */
+
+.floating-star {
+  position: absolute;
+
+  color: #d4af37;
+
+  font-size: 22px;
+
+  animation: starFloat 3s ease-in-out infinite;
+}
+
+.star-one {
+  top: 20px;
+
+  right: 5px;
+}
+
+.star-two {
+  bottom: 25px;
+
+  left: 5px;
+
+  animation-delay: 1s;
+}
+
+
+/* =========================================
+   DOCUMENT HEADING
+========================================= */
+
+.document-content h2 {
+  margin: 0 0 12px;
+
+  color: white;
+
+  font-size: 24px;
+
+  font-weight: 600;
+}
+
+
+/* =========================================
+   DOCUMENT DESCRIPTION
+========================================= */
+
+.document-content > p {
+  margin: 0 auto;
+
+  max-width: 340px;
+
+  color: #9ca3af;
+
+  font-size: 14px;
+
+  line-height: 1.6;
+}
+
+
+/* =========================================
+   FEATURE TAGS
+========================================= */
+
+.feature-tags {
+  display: flex;
+
+  justify-content: center;
+
+  gap: 8px;
+
+  flex-wrap: wrap;
+
+  margin-top: 22px;
+}
+
+.feature-tags span {
+  padding: 7px 11px;
+
+  border-radius: 20px;
+
+  background: rgba(255, 255, 255, 0.06);
+
+  border: 1px solid rgba(212, 175, 55, 0.25);
+
+  color: #d4af37;
+
+  font-size: 11px;
+
+  font-weight: 500;
+}
+
+
+/* =========================================
+   DOCUMENT FLOAT ANIMATION
+========================================= */
+
+@keyframes documentFloat {
+
+  0% {
+    transform: translateY(0) rotate(-4deg);
+  }
+
+  50% {
+    transform: translateY(-10px) rotate(-2deg);
+  }
+
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+
+}
+
+
+/* =========================================
+   STAR ANIMATION
+========================================= */
+
+@keyframes starFloat {
+
+  0% {
+    transform: translateY(0);
+
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: translateY(-8px);
+
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(0);
+
+    opacity: 0.5;
+  }
+
+}
+
+
+/* =========================================
+   REGISTER MODE
+========================================= */
+
+/*
+   Login:
+   Form LEFT
+   Document RIGHT
+
+   Register:
+   Document LEFT
+   Form RIGHT
+*/
+
+.register-mode .form-box {
+  order: 2;
+}
+
+.register-mode .document-box {
+  order: 1;
+}
+
+
+/* =========================================
+   REGISTER FORM - SLIGHTLY SMALLER
+========================================= */
+
+.register-form input,
+.register-form select {
+  margin-bottom: 11px;
+}
+
+.register-form .switch-text {
+  margin-top: 15px;
+}
+
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 850px) {
+
+  .auth-layout {
+    flex-direction: column;
+
+    max-width: 600px;
+  }
+
+  .form-box,
+  .document-box {
+    min-height: auto;
+
+    padding: 40px 30px;
+  }
+
+  .register-mode .form-box {
+    order: 1;
+  }
+
+  .register-mode .document-box {
+    order: 2;
+  }
+
+}
+
+
+@media (max-width: 500px) {
+
+  .container {
+    padding: 15px;
+  }
+
+  .form-box,
+  .document-box {
+    padding: 30px 20px;
+
+    border-radius: 18px;
+  }
+
+  .form-content h1 {
+    font-size: 28px;
+  }
+
+  .document-content h2 {
+    font-size: 21px;
+  }
+
+}
+
+/* =========================================
+   CERTIFICATE VERIFICATION ANIMATION
+========================================= */
+
+.verify-animation {
+  position: relative;
+
+  width: 300px;
+  height: 230px;
+
+  margin: 0 auto 25px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* Certificate */
+
+.floating-certificate {
+  position: absolute;
+
+  left: 20px;
+
+  width: 145px;
+  height: 180px;
+
+  background: white;
+
+  border-radius: 9px;
+
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.35);
+
+  transform: rotate(-5deg);
+
+  animation: certificateEnter 4s ease-in-out infinite;
+}
+
+
+/* Certificate heading */
+
+.certificate-top {
+  margin-top: 35px;
+
+  text-align: center;
+
+  color: #1e40af;
+
+  font-size: 13px;
+
+  font-weight: 700;
+
+  letter-spacing: 1px;
+}
+
+
+/* Certificate text */
+
+.certificate-text {
+  width: 85px;
+  height: 5px;
+
+  margin: 22px auto 0;
+
+  background: #cbd5e1;
+
+  border-radius: 5px;
+}
+
+.certificate-text.medium {
+  width: 65px;
+
+  margin-top: 10px;
+}
+
+.certificate-text.short {
+  width: 45px;
+
+  margin-top: 10px;
+}
+
+
+/* Gold badge */
+
+.certificate-badge {
+  position: absolute;
+
+  right: 18px;
+  bottom: 18px;
+
+  width: 35px;
+  height: 35px;
+
+  border-radius: 50%;
+
+  border: 2px solid #d4af37;
+
+  color: #d4af37;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 15px;
+}
+
+
+/* =========================================
+   MAGNIFYING GLASS
+========================================= */
+
+.magnifier {
+  position: absolute;
+
+  right: 25px;
+  top: 45px;
+
+  width: 75px;
+  height: 100px;
+
+  z-index: 5;
+
+  animation: magnifierScan 4s ease-in-out infinite;
+}
+
+
+/* Glass */
+
+.magnifier-glass {
+  width: 60px;
+  height: 60px;
+
+  border: 4px solid #d4af37;
+
+  border-radius: 50%;
+
+  background: rgba(37, 99, 235, 0.12);
+
+  backdrop-filter: blur(2px);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  box-shadow:
+    0 0 15px rgba(212, 175, 55, 0.25);
+}
+
+
+/* Check inside glass */
+
+.magnifier-glass span {
+  color: #d4af37;
+
+  font-size: 25px;
+
+  font-weight: bold;
+
+  opacity: 0;
+
+  animation: verifyAppear 4s ease-in-out infinite;
+}
+
+
+/* Handle */
+
+.magnifier-handle {
+  position: absolute;
+
+  width: 8px;
+  height: 38px;
+
+  background: #d4af37;
+
+  border-radius: 5px;
+
+  right: 2px;
+  bottom: 0;
+
+  transform: rotate(-42deg);
+}
+
+
+/* =========================================
+   VERIFICATION CHECK
+========================================= */
+
+.verification-check {
+  position: absolute;
+
+  right: 12px;
+  bottom: 20px;
+
+  width: 48px;
+  height: 48px;
+
+  border-radius: 50%;
+
+  background: #d4af37;
+
+  color: #050816;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 25px;
+
+  font-weight: bold;
+
+  box-shadow:
+    0 5px 20px rgba(212, 175, 55, 0.3);
+
+  opacity: 0;
+
+  transform: scale(0.5);
+
+  animation: verificationResult 4s ease-in-out infinite;
+}
+
+
+/* =========================================
+   STATUS
+========================================= */
+
+.verification-status {
+  margin-top: 20px;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 8px;
+
+  color: #d4af37;
+
+  font-size: 13px;
+
+  font-weight: 500;
+}
+
+.verification-dot {
+  width: 7px;
+  height: 7px;
+
+  background: #d4af37;
+
+  border-radius: 50%;
+}
+
+
+/* =========================================
+   ANIMATION
+========================================= */
+
+@keyframes certificateEnter {
+
+  0% {
+    transform: translateX(-90px) rotate(-8deg);
+
+    opacity: 0;
+  }
+
+  20% {
+    transform: translateX(0) rotate(-5deg);
+
+    opacity: 1;
+  }
+
+  70% {
+    transform: translateX(0) rotate(-5deg);
+
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(-90px) rotate(-8deg);
+
+    opacity: 0;
+  }
+}
+
+
+@keyframes magnifierScan {
+
+  0% {
+    transform: translateX(35px);
+  }
+
+  20% {
+    transform: translateX(35px);
+  }
+
+  45% {
+    transform: translateX(-20px);
+  }
+
+  70% {
+    transform: translateX(-20px);
+  }
+
+  100% {
+    transform: translateX(35px);
+  }
+}
+
+
+@keyframes verifyAppear {
+
+  0% {
+    opacity: 0;
+  }
+
+  45% {
+    opacity: 0;
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+
+@keyframes verificationResult {
+
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  50% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* =========================================
+   AI CERTIFICATE → EXCEL ANIMATION
+========================================= */
+
+.extraction-animation {
+  position: relative;
+
+  width: 360px;
+  height: 250px;
+
+  margin: 0 auto 20px;
+}
+
+
+/* ================= CERTIFICATE ================= */
+
+.animated-certificate {
+  position: absolute;
+
+  left: 10px;
+  top: 35px;
+
+  width: 125px;
+  height: 165px;
+
+  background: white;
+
+  border-radius: 8px;
+
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+
+  transform: rotate(-5deg);
+
+  animation: certificateMove 5s ease-in-out infinite;
+}
+
+.cert-heading {
+  margin-top: 30px;
+
+  text-align: center;
+
+  color: #1e40af;
+
+  font-size: 11px;
+
+  font-weight: bold;
+
+  letter-spacing: 1px;
+}
+
+.cert-line {
+  width: 75px;
+  height: 5px;
+
+  background: #cbd5e1;
+
+  margin: 20px auto 0;
+
+  border-radius: 5px;
+}
+
+.cert-line.medium {
+  width: 55px;
+  margin-top: 9px;
+}
+
+.cert-line.short {
+  width: 40px;
+  margin-top: 9px;
+}
+
+.cert-seal {
+  position: absolute;
+
+  right: 15px;
+  bottom: 15px;
+
+  width: 28px;
+  height: 28px;
+
+  border: 2px solid #d4af37;
+
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #d4af37;
+
+  font-size: 11px;
+}
+
+
+/* ================= AI SCANNER ================= */
+
+.ai-scanner {
+  position: absolute;
+
+  left: 135px;
+  top: 95px;
+
+  width: 50px;
+  height: 50px;
+
+  border-radius: 50%;
+
+  border: 2px solid #2563eb;
+
+  background: rgba(37, 99, 235, 0.12);
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  color: #60a5fa;
+
+  font-size: 12px;
+
+  font-weight: bold;
+
+  box-shadow: 0 0 15px rgba(37, 99, 235, 0.3);
+
+  animation: aiScan 5s ease-in-out infinite;
+}
+
+
+/* ================= EXTRACTED DATA ================= */
+
+.data-card {
+  position: absolute;
+
+  left: 185px;
+  top: 55px;
+
+  width: 110px;
+
+  padding: 10px;
+
+  background: rgba(17, 24, 39, 0.95);
+
+  border: 1px solid rgba(37, 99, 235, 0.35);
+
+  border-radius: 8px;
+
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+
+  opacity: 0;
+
+  transform: translateX(-15px);
+
+  animation: dataAppear 5s ease-in-out infinite;
+}
+
+.data-row {
+  display: flex;
+
+  justify-content: space-between;
+
+  gap: 8px;
+
+  margin-bottom: 7px;
+
+  font-size: 8px;
+
+  color: #9ca3af;
+}
+
+.data-row b {
+  color: #e5e7eb;
+
+  font-weight: 500;
+}
+
+
+/* ================= EXCEL ================= */
+
+.excel-sheet {
+  position: absolute;
+
+  right: 0;
+  top: 55px;
+
+  width: 120px;
+
+  padding: 8px;
+
+  background: rgba(255, 255, 255, 0.96);
+
+  border-radius: 7px;
+
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+
+  opacity: 0;
+
+  transform: translateX(20px);
+
+  animation: excelAppear 5s ease-in-out infinite;
+}
+
+.excel-title {
+  text-align: center;
+
+  color: #166534;
+
+  font-size: 11px;
+
+  font-weight: bold;
+
+  margin-bottom: 7px;
+}
+
+.excel-row {
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  border-top: 1px solid #d1d5db;
+
+  padding: 5px 2px;
+
+  color: #374151;
+
+  font-size: 7px;
+}
+
+.excel-row.header {
+  font-weight: bold;
+
+  color: #166534;
+}
+
+
+/* ================= ANIMATIONS ================= */
+
+@keyframes certificateMove {
+
+  0% {
+    transform: translateX(-60px) rotate(-8deg);
+    opacity: 0;
+  }
+
+  15% {
+    transform: translateX(0) rotate(-5deg);
+    opacity: 1;
+  }
+
+  45% {
+    transform: translateX(0) rotate(-5deg);
+    opacity: 1;
+  }
+
+  75% {
+    transform: translateX(-10px) rotate(-5deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(-60px) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+
+@keyframes aiScan {
+
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+
+  25% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+
+  70% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+
+@keyframes dataAppear {
+
+  0%,
+  30% {
+    opacity: 0;
+
+    transform: translateX(-15px);
+  }
+
+  45% {
+    opacity: 1;
+
+    transform: translateX(0);
+  }
+
+  75% {
+    opacity: 1;
+
+    transform: translateX(0);
+  }
+
+  100% {
+    opacity: 0;
+
+    transform: translateX(-10px);
+  }
+}
+
+
+@keyframes excelAppear {
+
+  0%,
+  50% {
+    opacity: 0;
+
+    transform: translateX(20px);
+  }
+
+  65% {
+    opacity: 1;
+
+    transform: translateX(0);
+  }
+
+  85% {
+    opacity: 1;
+
+    transform: translateX(0);
+  }
+
+  100% {
+    opacity: 0;
+
+    transform: translateX(15px);
+  }
+}
+/* ================= COMING SOON ================= */
+
+.coming-soon-overlay {
+  position: fixed;
+
+  inset: 0;
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  background: rgba(0, 0, 0, 0.55);
+
+  backdrop-filter: blur(5px);
+
+  z-index: 1000;
+}
+
+
+.coming-soon-box {
+  width: 330px;
+
+  padding: 35px;
+
+  text-align: center;
+
+  background: #0b1020;
+
+  border: 1px solid rgba(212, 175, 55, 0.4);
+
+  border-radius: 18px;
+
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+
+.coming-soon-icon {
+  font-size: 42px;
+
+  margin-bottom: 10px;
+}
+
+
+.coming-soon-box h2 {
+  margin: 0 0 10px;
+
+  color: white;
+}
+
+
+.coming-soon-box p {
+  color: #9ca3af;
+
+  font-size: 14px;
+
+  line-height: 1.6;
+}
+
+
+.coming-soon-box button {
+  margin-top: 15px;
+
+  padding: 10px 28px;
+
+  border: none;
+
+  border-radius: 8px;
+
+  background: #d4af37;
+
+  color: #050816;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+
+.coming-soon-box button:hover {
+  background: #e5c158;
+}
