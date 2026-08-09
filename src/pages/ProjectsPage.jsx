@@ -3,1476 +3,1178 @@ import "./ProjectsPage.css";
 
 const STORAGE_KEY = "akshara_nidhi_projects";
 
-function ProjectsPage() {
-  /* =====================================================
-     PROJECT DATA
-  ===================================================== */
+const createSheet = (name, certificates = 0, processed = 0, duplicates = 0, pending = 0) => ({
+  id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  name,
+  certificates,
+  processed,
+  duplicates,
+  pending,
+  status: "Active",
+  updatedAt: "Just now",
+});
 
-  const [projects, setProjects] = useState(() => {
-    try {
-      const savedProjects = localStorage.getItem(STORAGE_KEY);
+const createProject = (name, sheets = [], status = "Active") => {
+  const now = new Date();
 
-      return savedProjects
-        ? JSON.parse(savedProjects)
-        : [];
-    } catch {
-      return [];
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    description: "Certificate records for student programs",
+    status,
+    createdISO: now.toISOString(),
+    updatedAt: "Just now",
+    sheets,
+  };
+};
+
+const DEMO_PROJECTS = [
+  {
+    id: "demo-first-year",
+    name: "First Year Student Programs",
+    description: "Certificate records for first year students",
+    status: "Active",
+    createdISO: "2026-08-08T09:00:00.000Z",
+    updatedAt: "08 Aug 2026",
+    sheets: [
+      { id: "aws-workshop", name: "AWS Workshop", certificates: 25, processed: 23, duplicates: 1, pending: 1, status: "Active", updatedAt: "08 Aug 2026" },
+      { id: "python-workshop", name: "Python Workshop", certificates: 30, processed: 30, duplicates: 0, pending: 0, status: "Active", updatedAt: "08 Aug 2026" },
+      { id: "cloud-training", name: "Cloud Computing Training", certificates: 41, processed: 38, duplicates: 1, pending: 2, status: "Active", updatedAt: "07 Aug 2026" },
+      { id: "technical-workshop", name: "Technical Workshop", certificates: 30, processed: 29, duplicates: 0, pending: 1, status: "Active", updatedAt: "07 Aug 2026" },
+    ],
+  },
+  {
+    id: "demo-faculty",
+    name: "Faculty Development Program",
+    description: "Certificate records for faculty training and development",
+    status: "Active",
+    createdISO: "2026-08-06T09:00:00.000Z",
+    updatedAt: "06 Aug 2026",
+    sheets: [
+      { id: "ai-fdp", name: "AI & Machine Learning FDP", certificates: 36, processed: 34, duplicates: 1, pending: 1, status: "Active", updatedAt: "06 Aug 2026" },
+      { id: "cloud-fdp", name: "Cloud Computing FDP", certificates: 28, processed: 28, duplicates: 0, pending: 0, status: "Active", updatedAt: "05 Aug 2026" },
+    ],
+  },
+  {
+    id: "demo-internship",
+    name: "Summer Internship 2026",
+    description: "Internship completion certificate records",
+    status: "In Progress",
+    createdISO: "2026-08-02T09:00:00.000Z",
+    updatedAt: "05 Aug 2026",
+    sheets: [
+      { id: "internship-completion", name: "Internship Completion", certificates: 22, processed: 19, duplicates: 1, pending: 2, status: "Active", updatedAt: "05 Aug 2026" },
+    ],
+  },
+];
+
+const navigationItems = [
+  { icon: "▦", label: "Dashboard" },
+  { icon: "▣", label: "Projects", active: true },
+  { icon: "⇧", label: "Upload Certificates" },
+  { icon: "▤", label: "Certificate Records" },
+  { icon: "▥", label: "Reports" },
+  { icon: "⚙", label: "Settings" },
+];
+
+function readStoredProjects() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (!saved) {
+      return DEMO_PROJECTS;
     }
-  });
 
-  /* =====================================================
-     FILTERS
-  ===================================================== */
+    const parsed = JSON.parse(saved);
 
+    if (!Array.isArray(parsed)) {
+      return DEMO_PROJECTS;
+    }
+
+    return parsed.map(normalizeProject);
+  } catch {
+    return DEMO_PROJECTS;
+  }
+}
+
+function normalizeProject(project) {
+  return {
+    ...project,
+    description:
+      project.description ||
+      "Certificate records for student programs",
+    status: project.status || "Active",
+    sheets: Array.isArray(project.sheets)
+      ? project.sheets.map((sheet) => ({
+          ...sheet,
+          certificates: Number(sheet.certificates || 0),
+          processed: Number(sheet.processed || 0),
+          duplicates: Number(sheet.duplicates || 0),
+          pending: Number(sheet.pending || 0),
+          status: sheet.status || "Active",
+          updatedAt: sheet.updatedAt || "Just now",
+        }))
+      : [],
+  };
+}
+
+function ProjectsPage() {
+  const [projects, setProjects] = useState(readStoredProjects);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All Status");
-  const [date, setDate] = useState("All Dates");
-  const [sort, setSort] = useState("Latest");
+  const [dateFilter, setDateFilter] = useState("All Dates");
 
-  /* =====================================================
-     MODALS
-  ===================================================== */
+  const [view, setView] = useState("projects");
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const [selectedSheetId, setSelectedSheetId] = useState(null);
 
-  const [showModal, setShowModal] = useState(false);
+  const [showProjectModal, setShowProjectModal] = useState(false);
+  const [showSheetModal, setShowSheetModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(null);
 
+  const [projectTitle, setProjectTitle] = useState("");
+  const [sheetName, setSheetName] = useState("");
   const [editingProject, setEditingProject] = useState(null);
   const [projectToDelete, setProjectToDelete] = useState(null);
-
-  /* =====================================================
-     FORM
-  ===================================================== */
-
-  const emptyForm = {
-    name: "",
-    description: "",
-    certificateType: "",
-    rollRequirement: "",
-    startDate: "",
-    endDate: "",
-  };
-
-  const [formData, setFormData] = useState(emptyForm);
-
-  /* =====================================================
-     SAVE PROJECTS
-  ===================================================== */
+  const [sheetToDelete, setSheetToDelete] = useState(null);
+  const [formError, setFormError] = useState("");
 
   useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(projects)
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
   }, [projects]);
 
-  /* =====================================================
-     FILTER + SORT
-  ===================================================== */
+  const selectedProject = useMemo(
+    () => projects.find((project) => project.id === selectedProjectId) || null,
+    [projects, selectedProjectId]
+  );
+
+  const selectedSheet = useMemo(
+    () =>
+      selectedProject?.sheets?.find(
+        (sheet) => sheet.id === selectedSheetId
+      ) || null,
+    [selectedProject, selectedSheetId]
+  );
 
   const filteredProjects = useMemo(() => {
-    let result = [...projects];
+    const keyword = search.trim().toLowerCase();
 
-    if (search.trim()) {
-      const keyword = search.toLowerCase();
+    return [...projects]
+      .filter((project) => {
+        if (!keyword) return true;
 
-      result = result.filter(
-        (project) =>
-          project.name
-            .toLowerCase()
-            .includes(keyword) ||
-          project.description
-            .toLowerCase()
-            .includes(keyword)
-      );
-    }
+        return (
+          project.name.toLowerCase().includes(keyword) ||
+          project.description.toLowerCase().includes(keyword)
+        );
+      })
+      .filter((project) => {
+        if (dateFilter === "All Dates") return true;
 
-    if (status !== "All Status") {
-      result = result.filter(
-        (project) =>
-          project.status === status
-      );
-    }
+        const created = new Date(project.createdISO);
+        const now = new Date();
 
-    if (date !== "All Dates") {
-      const now = new Date();
+        if (dateFilter === "Today") {
+          return created.toDateString() === now.toDateString();
+        }
 
-      result = result.filter((project) => {
-        const projectDate =
-          new Date(project.createdISO);
-
-        if (date === "Today") {
+        if (dateFilter === "This Month") {
           return (
-            projectDate.toDateString() ===
-            now.toDateString()
+            created.getMonth() === now.getMonth() &&
+            created.getFullYear() === now.getFullYear()
           );
         }
 
-        if (date === "This Month") {
-          return (
-            projectDate.getMonth() ===
-              now.getMonth() &&
-            projectDate.getFullYear() ===
-              now.getFullYear()
-          );
-        }
-
-        if (date === "This Year") {
-          return (
-            projectDate.getFullYear() ===
-            now.getFullYear()
-          );
-        }
-
-        return true;
-      });
-    }
-
-    if (sort === "Latest") {
-      result.sort(
+        return created.getFullYear() === now.getFullYear();
+      })
+      .sort(
         (a, b) =>
-          new Date(b.createdISO) -
-          new Date(a.createdISO)
+          new Date(b.createdISO || 0) - new Date(a.createdISO || 0)
       );
-    }
+  }, [projects, search, dateFilter]);
 
-    if (sort === "Oldest") {
-      result.sort(
-        (a, b) =>
-          new Date(a.createdISO) -
-          new Date(b.createdISO)
-      );
-    }
+  const projectStats = (project) => {
+    const sheets = project.sheets || [];
 
-    if (sort === "A-Z") {
-      result.sort((a, b) =>
-        a.name.localeCompare(b.name)
-      );
-    }
-
-    if (sort === "Z-A") {
-      result.sort((a, b) =>
-        b.name.localeCompare(a.name)
-      );
-    }
-
-    return result;
-  }, [
-    projects,
-    search,
-    status,
-    date,
-    sort,
-  ]);
-
-  /* =====================================================
-     STATISTICS
-  ===================================================== */
-
-  const totalProjects = projects.length;
-
-  const totalCertificates =
-    projects.reduce(
-      (sum, project) =>
-        sum +
-        Number(project.certificates || 0),
-      0
-    );
-
-  const totalStudents =
-    projects.reduce(
-      (sum, project) =>
-        sum +
-        Number(project.students || 0),
-      0
-    );
-
-  const completedProjects =
-    projects.filter(
-      (project) =>
-        project.status === "Completed"
-    ).length;
-
-  /* =====================================================
-     FORM INPUT
-  ===================================================== */
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    return {
+      sheets: sheets.length,
+      certificates: sheets.reduce(
+        (sum, sheet) => sum + Number(sheet.certificates || 0),
+        0
+      ),
+      processed: sheets.reduce(
+        (sum, sheet) => sum + Number(sheet.processed || 0),
+        0
+      ),
+      duplicates: sheets.reduce(
+        (sum, sheet) => sum + Number(sheet.duplicates || 0),
+        0
+      ),
+      pending: sheets.reduce(
+        (sum, sheet) => sum + Number(sheet.pending || 0),
+        0
+      ),
+    };
   };
 
-  /* =====================================================
-     CREATE MODAL
-  ===================================================== */
+  const openProject = (project) => {
+    setSelectedProjectId(project.id);
+    setSelectedSheetId(null);
+    setView("project");
+    setShowMoreMenu(null);
+  };
 
-  const openCreateModal = () => {
+  const openSheet = (sheet) => {
+    setSelectedSheetId(sheet.id);
+    setView("sheet");
+  };
+
+  const goToProjects = () => {
+    setView("projects");
+    setSelectedProjectId(null);
+    setSelectedSheetId(null);
+  };
+
+  const goToProject = () => {
+    setView("project");
+    setSelectedSheetId(null);
+  };
+
+  const navigateToUpload = () => {
+    // Keep this simple so it can be replaced by the project's existing router later.
+    window.location.assign("/upload-certificates");
+  };
+
+  const openCreateProject = () => {
     setEditingProject(null);
-    setFormData(emptyForm);
-    setShowModal(true);
+    setProjectTitle("");
+    setFormError("");
+    setShowProjectModal(true);
   };
 
-  /* =====================================================
-     EDIT MODAL
-  ===================================================== */
-
-  const openEditModal = (project) => {
+  const openEditProject = (project) => {
     setEditingProject(project);
-
-    setFormData({
-      name: project.name,
-      description: project.description,
-      certificateType:
-        project.certificateType || "",
-      rollRequirement:
-        project.rollRequirement || "",
-      startDate:
-        project.startDate || "",
-      endDate:
-        project.endDate || "",
-    });
-
-    setShowModal(true);
+    setProjectTitle(project.name);
+    setFormError("");
+    setShowMoreMenu(null);
+    setShowProjectModal(true);
   };
 
-  /* =====================================================
-     CREATE / UPDATE
-  ===================================================== */
+  const saveProject = (event) => {
+    event.preventDefault();
 
-  const saveProject = (e) => {
-    e.preventDefault();
+    const trimmedTitle = projectTitle.trim();
 
-    if (!formData.name.trim()) {
+    if (!trimmedTitle) {
+      setFormError("Please enter a project title.");
       return;
     }
 
-    /* UPDATE */
+    const duplicateProject = projects.some(
+      (project) =>
+        project.name.trim().toLowerCase() === trimmedTitle.toLowerCase() &&
+        project.id !== editingProject?.id
+    );
+
+    if (duplicateProject) {
+      setFormError("A project with this name already exists. Please choose a different name.");
+      return;
+    }
 
     if (editingProject) {
-      setProjects((previousProjects) =>
-        previousProjects.map((project) =>
-          project.id ===
-          editingProject.id
+      setProjects((current) =>
+        current.map((project) =>
+          project.id === editingProject.id
             ? {
                 ...project,
-
-                name: formData.name,
-
-                description:
-                  formData.description,
-
-                certificateType:
-                  formData.certificateType,
-
-                rollRequirement:
-                  formData.rollRequirement,
-
-                startDate:
-                  formData.startDate,
-
-                endDate:
-                  formData.endDate,
-
-                updated: "Just now",
+                name: trimmedTitle,
+                updatedAt: "Just now",
               }
             : project
         )
       );
+    } else {
+      const project = createProject(trimmedTitle);
+      setProjects((current) => [project, ...current]);
+    }
 
-      setShowModal(false);
-      setEditingProject(null);
-      setFormData(emptyForm);
+    setShowProjectModal(false);
+    setEditingProject(null);
+    setProjectTitle("");
+    setFormError("");
+  };
 
+  const openCreateSheet = () => {
+    setSheetName("");
+    setFormError("");
+    setShowSheetModal(true);
+  };
+
+  const saveSheet = (event) => {
+    event.preventDefault();
+
+    const trimmedName = sheetName.trim();
+
+    if (!trimmedName || !selectedProject) {
+      setFormError("Please enter a certificate sheet name.");
       return;
     }
 
-    /* CREATE */
+    const duplicateSheet = (selectedProject.sheets || []).some(
+      (sheet) => sheet.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
 
-    const now = new Date();
+    if (duplicateSheet) {
+      setFormError(
+        "A sheet with this name already exists in this project. Please choose a different name."
+      );
+      return;
+    }
 
-    const newProject = {
-      id: Date.now(),
+    const sheet = createSheet(trimmedName);
 
-      name: formData.name,
+    setProjects((current) =>
+      current.map((project) =>
+        project.id === selectedProject.id
+          ? {
+              ...project,
+              updatedAt: "Just now",
+              sheets: [...(project.sheets || []), sheet],
+            }
+          : project
+      )
+    );
 
-      description:
-        formData.description ||
-        "Certificate management project.",
-
-      certificateType:
-        formData.certificateType,
-
-      rollRequirement:
-        formData.rollRequirement,
-
-      startDate:
-        formData.startDate,
-
-      endDate:
-        formData.endDate,
-
-      certificates: 0,
-
-      students: 0,
-
-      status: "Pending",
-
-      createdISO:
-        now.toISOString(),
-
-      created:
-        now.toLocaleDateString(
-          "en-US",
-          {
-            month: "short",
-            day: "2-digit",
-            year: "numeric",
-          }
-        ),
-
-      updated: "Just now",
-    };
-
-    setProjects((previousProjects) => [
-      newProject,
-      ...previousProjects,
-    ]);
-
-    setShowModal(false);
-    setFormData(emptyForm);
+    setShowSheetModal(false);
+    setSheetName("");
+    setFormError("");
   };
 
-  /* =====================================================
-     DELETE
-  ===================================================== */
-
-  const askDelete = (project) => {
+  const askDeleteProject = (project) => {
     setProjectToDelete(project);
+    setShowMoreMenu(null);
     setShowDeleteModal(true);
   };
 
-  const confirmDelete = () => {
-    if (!projectToDelete) {
-      return;
-    }
+  const confirmDeleteProject = () => {
+    if (!projectToDelete) return;
 
-    setProjects((previousProjects) =>
-      previousProjects.filter(
-        (project) =>
-          project.id !==
-          projectToDelete.id
-      )
+    setProjects((current) =>
+      current.filter((project) => project.id !== projectToDelete.id)
     );
+
+    if (selectedProjectId === projectToDelete.id) {
+      goToProjects();
+    }
 
     setProjectToDelete(null);
     setShowDeleteModal(false);
   };
 
-  /* =====================================================
-     CLEAR FILTERS
-  ===================================================== */
-
-  const clearFilters = () => {
-    setSearch("");
-    setStatus("All Status");
-    setDate("All Dates");
-    setSort("Latest");
+  const askDeleteSheet = (sheet) => {
+    setSheetToDelete(sheet);
   };
 
-  /* =====================================================
-     NAVIGATION MENU
-  ===================================================== */
+  const confirmDeleteSheet = () => {
+    if (!sheetToDelete || !selectedProject) return;
 
-  const navigationItems = [
-    {
-      icon: "▦",
-      label: "Dashboard",
-    },
-    {
-      icon: "▣",
-      label: "Projects",
-      active: true,
-    },
-    {
-      icon: "⇧",
-      label: "Upload Certificates",
-    },
-    {
-      icon: "▤",
-      label: "Certificate Records",
-    },
-    {
-      icon: "▥",
-      label: "Reports",
-    },
-    {
-      icon: "⚙",
-      label: "Settings",
-    },
-  ];
+    setProjects((current) =>
+      current.map((project) =>
+        project.id === selectedProject.id
+          ? {
+              ...project,
+              updatedAt: "Just now",
+              sheets: (project.sheets || []).filter(
+                (sheet) => sheet.id !== sheetToDelete.id
+              ),
+            }
+          : project
+      )
+    );
 
-  /* =====================================================
-     RENDER
-  ===================================================== */
+    setSheetToDelete(null);
+  };
+
+  const totalCertificates = projects.reduce(
+    (sum, project) => sum + projectStats(project).certificates,
+    0
+  );
+
+  const totalSheets = projects.reduce(
+    (sum, project) => sum + projectStats(project).sheets,
+    0
+  );
 
   return (
     <div className="akshara-layout">
-
-      {/* =================================================
-          LEFT SIDEBAR
-      ================================================= */}
-
+      {/* LEFT SIDEBAR — intentionally unchanged */}
       <aside className="sidebar">
-
-        {/* BRAND */}
-
         <div className="sidebar-brand">
-
-          <div className="brand-logo">
-            ▤
-          </div>
+          <div className="brand-logo">▤</div>
 
           <div className="brand-text">
-
-            <strong>
-              Akshara Nidhi
-            </strong>
-
-            <span>
-              Certificate Intelligence
-            </span>
-
+            <strong>Akshara Nidhi</strong>
+            <span>Certificate Intelligence</span>
           </div>
-
         </div>
 
-
-        {/* ADMIN PANEL */}
-
-        <div className="sidebar-section-title">
-          ADMIN PANEL
-        </div>
-
-
-        {/* NAVIGATION */}
+        <div className="sidebar-section-title">ADMIN PANEL</div>
 
         <nav className="sidebar-nav">
-
-          {navigationItems.map(
-            (item) => (
-
-              <button
-                key={item.label}
-                className={`sidebar-nav-item ${
-                  item.active
-                    ? "active"
-                    : ""
-                }`}
-                type="button"
-              >
-
-                <span className="nav-icon">
-                  {item.icon}
-                </span>
-
-                <span>
-                  {item.label}
-                </span>
-
-              </button>
-
-            )
-          )}
-
-        </nav>
-
-
-        {/* SIDEBAR BOTTOM */}
-
-        <div className="sidebar-bottom">
-
-          <div className="ai-ready-card">
-
-            <div className="ai-ready-icon">
-              ✓
-            </div>
-
-            <div>
-
-              <strong>
-                AI Extraction Ready
-              </strong>
-
-              <span>
-                Certificates will be processed
-                automatically after upload.
-              </span>
-
-            </div>
-
-          </div>
-
-
-          <button
-            className="logout-button"
-            type="button"
-          >
-
-            <span>
-              ⇥
-            </span>
-
-            Logout
-
-          </button>
-
-        </div>
-
-      </aside>
-
-
-      {/* =================================================
-          MAIN AREA
-      ================================================= */}
-
-      <div className="main-area">
-
-        {/* TOP HEADER */}
-
-        <header className="top-header">
-
-          <div className="top-header-left">
-
-            <div className="header-label">
-              ADMINISTRATOR
-            </div>
-
-            <h2>
-              Projects
-            </h2>
-
-            <p>
-              Organize and manage your
-              certificate projects.
-            </p>
-
-          </div>
-
-
-          <div className="top-header-right">
-
-            <div className="global-search">
-
-              <span>
-                ⌕
-              </span>
-
-              <input
-                placeholder="Search..."
-              />
-
-              <kbd>
-                Ctrl K
-              </kbd>
-
-            </div>
-
-
+          {navigationItems.map((item) => (
             <button
-              className="notification-button"
+              key={item.label}
+              className={`sidebar-nav-item ${item.active ? "active" : ""}`}
               type="button"
             >
-              ♧
-              <b>3</b>
+              <span className="nav-icon">{item.icon}</span>
+              <span>{item.label}</span>
             </button>
+          ))}
+        </nav>
 
-
-            <div className="admin-profile">
-
-              <div className="profile-avatar">
-                A
-              </div>
-
-              <div className="profile-info">
-
-                <strong>
-                  Admin
-                </strong>
-
-                <span>
-                  Administrator
-                </span>
-
-              </div>
-
-              <span>
-                ⌄
-              </span>
-
-            </div>
-
-          </div>
-
-        </header>
-
-
-        {/* =================================================
-            PAGE CONTENT
-        ================================================= */}
-
-        <main className="projects-content">
-
-          {/* PAGE TITLE */}
-
-          <div className="projects-header">
+        <div className="sidebar-bottom">
+          <div className="ai-ready-card">
+            <div className="ai-ready-icon">✓</div>
 
             <div>
-
-              <div className="page-eyebrow">
-                PROJECT MANAGEMENT
-              </div>
-
-              <h1>
-                Projects
-              </h1>
-
-              <p>
-                Organize and manage certificate
-                data by project.
-              </p>
-
-            </div>
-
-
-            <button
-              className="create-project-btn"
-              onClick={openCreateModal}
-            >
-
+              <strong>AI Extraction Ready</strong>
               <span>
-                ＋
+                Certificates will be processed automatically after upload.
               </span>
-
-              Create Project
-
-            </button>
-
+            </div>
           </div>
 
+          <button className="logout-button" type="button">
+            <span>⇥</span>
+            Logout
+          </button>
+        </div>
+      </aside>
 
-          {/* =================================================
-              SUMMARY
-          ================================================= */}
-
-          {projects.length > 0 && (
-
-            <div className="project-summary">
-
-              <div className="summary-card">
-
-                <div className="summary-icon blue">
-                  ▣
-                </div>
-
-                <div>
-
-                  <span>
-                    Total Projects
-                  </span>
-
-                  <strong>
-                    {totalProjects}
-                  </strong>
-
-                  <small>
-                    Projects created
-                  </small>
-
-                </div>
-
-              </div>
-
-
-              <div className="summary-card">
-
-                <div className="summary-icon gold">
-                  ▤
-                </div>
-
-                <div>
-
-                  <span>
-                    Total Certificates
-                  </span>
-
-                  <strong>
-                    {totalCertificates}
-                  </strong>
-
-                  <small>
-                    Certificates uploaded
-                  </small>
-
-                </div>
-
-              </div>
-
-
-              <div className="summary-card">
-
-                <div className="summary-icon green">
-                  ✓
-                </div>
-
-                <div>
-
-                  <span>
-                    Total Students
-                  </span>
-
-                  <strong>
-                    {totalStudents}
-                  </strong>
-
-                  <small>
-                    Students included
-                  </small>
-
-                </div>
-
-              </div>
-
-
-              <div className="summary-card">
-
-                <div className="summary-icon orange">
-                  ◷
-                </div>
-
-                <div>
-
-                  <span>
-                    Completed
-                  </span>
-
-                  <strong>
-                    {completedProjects}
-                  </strong>
-
-                  <small>
-                    Projects completed
-                  </small>
-
-                </div>
-
-              </div>
-
-            </div>
-
+      {/* RIGHT CONTENT AREA */}
+      <div className="main-area">
+        <main className="projects-page-content">
+          {view === "projects" && (
+            <ProjectsView
+              projects={filteredProjects}
+              search={search}
+              setSearch={setSearch}
+              dateFilter={dateFilter}
+              setDateFilter={setDateFilter}
+              totalCertificates={totalCertificates}
+              totalSheets={totalSheets}
+              onCreate={openCreateProject}
+              onOpenProject={openProject}
+              onEditProject={openEditProject}
+              onDeleteProject={askDeleteProject}
+              showMoreMenu={showMoreMenu}
+              setShowMoreMenu={setShowMoreMenu}
+            />
           )}
 
-
-          {/* =================================================
-              FILTERS
-          ================================================= */}
-
-          <div className="project-filters">
-
-            <div className="search-box">
-
-              <span className="search-icon">
-                ⌕
-              </span>
-
-              <input
-                type="text"
-                placeholder="Search Projects..."
-                value={search}
-                onChange={(e) =>
-                  setSearch(e.target.value)
-                }
-              />
-
-            </div>
-
-
-            <select
-              value={status}
-              onChange={(e) =>
-                setStatus(e.target.value)
-              }
-            >
-
-              <option>
-                All Status
-              </option>
-
-              <option>
-                Completed
-              </option>
-
-              <option>
-                In Progress
-              </option>
-
-              <option>
-                Pending
-              </option>
-
-            </select>
-
-
-            <select
-              value={date}
-              onChange={(e) =>
-                setDate(e.target.value)
-              }
-            >
-
-              <option>
-                All Dates
-              </option>
-
-              <option>
-                Today
-              </option>
-
-              <option>
-                This Month
-              </option>
-
-              <option>
-                This Year
-              </option>
-
-            </select>
-
-
-            <select
-              value={sort}
-              onChange={(e) =>
-                setSort(e.target.value)
-              }
-            >
-
-              <option>
-                Latest
-              </option>
-
-              <option>
-                Oldest
-              </option>
-
-              <option>
-                A-Z
-              </option>
-
-              <option>
-                Z-A
-              </option>
-
-            </select>
-
-          </div>
-
-
-          {/* =================================================
-              NO RESULTS
-          ================================================= */}
-
-          {projects.length > 0 &&
-            filteredProjects.length === 0 && (
-
-              <div className="no-results">
-
-                <div className="no-results-icon">
-                  ⌕
-                </div>
-
-                <h3>
-                  No matching projects
-                </h3>
-
-                <p>
-                  Try changing your search
-                  or filters.
-                </p>
-
-                <button
-                  onClick={clearFilters}
-                >
-                  Clear Filters
-                </button>
-
-              </div>
-
-            )}
-
-
-          {/* =================================================
-              PROJECT GRID
-          ================================================= */}
-
-          {filteredProjects.length > 0 ? (
-
-            <div className="projects-grid">
-
-              {filteredProjects.map(
-                (project) => (
-
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    onEdit={openEditModal}
-                    onDelete={askDelete}
-                  />
-
-                )
-              )}
-
-            </div>
-
-          ) : projects.length === 0 ? (
-
-            <EmptyState
-              onCreate={openCreateModal}
+          {view === "project" && selectedProject && (
+            <ProjectDetailsView
+              project={selectedProject}
+              stats={projectStats(selectedProject)}
+              onBack={goToProjects}
+              onAddSheet={openCreateSheet}
+              onOpenSheet={openSheet}
+              onDeleteSheet={askDeleteSheet}
             />
+          )}
 
-          ) : null}
-
+          {view === "sheet" && selectedProject && selectedSheet && (
+            <SheetDetailsView
+              project={selectedProject}
+              sheet={selectedSheet}
+              onBack={goToProject}
+              onUpload={navigateToUpload}
+            />
+          )}
         </main>
-
       </div>
 
-
-      {/* =================================================
-          CREATE / EDIT MODAL
-      ================================================= */}
-
-      {showModal && (
-
-        <div
-          className="modal-overlay"
-          onClick={() =>
-            setShowModal(false)
-          }
-        >
-
-          <div
-            className="create-modal"
-            onClick={(e) =>
-              e.stopPropagation()
-            }
-          >
-
-            <div className="modal-header">
-
+      {showProjectModal && (
+        <ModalOverlay onClose={() => setShowProjectModal(false)}>
+          <div className="an-modal">
+            <div className="an-modal-header">
               <div>
-
-                <div className="modal-label">
-                  PROJECT
-                </div>
-
+                <span className="an-modal-eyebrow">PROJECT MANAGEMENT</span>
                 <h2>
-                  {editingProject
-                    ? "Edit Project"
-                    : "Create Project"}
+                  {editingProject ? "Edit Project" : "Create New Project"}
                 </h2>
-
-                <p className="modal-subtitle">
+                <p>
                   {editingProject
-                    ? "Update project information."
-                    : "Set up a new certificate project."}
+                    ? "Update the project title."
+                    : "Create a workspace for certificate datasets."}
                 </p>
-
               </div>
 
-
               <button
-                className="close-btn"
-                onClick={() =>
-                  setShowModal(false)
-                }
+                className="an-modal-close"
+                type="button"
+                onClick={() => setShowProjectModal(false)}
+                aria-label="Close"
               >
                 ×
               </button>
-
             </div>
 
-
             <form onSubmit={saveProject}>
-
-              <label>
-                Project Name <span>*</span>
+              <label className="an-form-label" htmlFor="project-title">
+                Project Title
               </label>
+
+              {formError && (
+                <p
+                  style={{
+                    margin: "0 0 10px",
+                    color: "#b94343",
+                    fontSize: "12px",
+                    lineHeight: 1.5,
+                    fontWeight: 600,
+                  }}
+                >
+                  {formError}
+                </p>
+              )}
 
               <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                placeholder="e.g. Faculty Development Program 2026"
+                id="project-title"
+                className="an-form-input"
+                value={projectTitle}
+                onChange={(event) => setProjectTitle(event.target.value)}
+                placeholder="Enter project title"
+                autoFocus
                 required
               />
 
-
-              <label>
-                Description <span>*</span>
-              </label>
-
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleInputChange}
-                placeholder="Describe the project..."
-                required
-              />
-
-
-              <label>
-                Certificate Type <span>*</span>
-              </label>
-
-              <select
-                name="certificateType"
-                value={formData.certificateType}
-                onChange={handleInputChange}
-                required
-              >
-
-                <option value="">
-                  Select certificate type
-                </option>
-
-                <option>
-                  Participation
-                </option>
-
-                <option>
-                  Completion
-                </option>
-
-                <option>
-                  Achievement
-                </option>
-
-                <option>
-                  Training
-                </option>
-
-                <option>
-                  Internship
-                </option>
-
-                <option>
-                  Workshop
-                </option>
-
-              </select>
-
-
-              <label>
-                Roll Number Requirement <span>*</span>
-              </label>
-
-              <select
-                name="rollRequirement"
-                value={formData.rollRequirement}
-                onChange={handleInputChange}
-                required
-              >
-
-                <option value="">
-                  Select requirement
-                </option>
-
-                <option>
-                  Required
-                </option>
-
-                <option>
-                  Optional
-                </option>
-
-                <option>
-                  Not Required
-                </option>
-
-              </select>
-
-
-              <div className="date-row">
-
-                <div>
-
-                  <label>
-                    Start Date <span>*</span>
-                  </label>
-
-                  <input
-                    type="date"
-                    name="startDate"
-                    value={formData.startDate}
-                    onChange={handleInputChange}
-                    required
-                  />
-
-                </div>
-
-
-                <div>
-
-                  <label>
-                    End Date <span>*</span>
-                  </label>
-
-                  <input
-                    type="date"
-                    name="endDate"
-                    value={formData.endDate}
-                    onChange={handleInputChange}
-                    required
-                  />
-
-                </div>
-
-              </div>
-
-
-              <div className="modal-actions">
-
+              <div className="an-modal-actions">
                 <button
                   type="button"
-                  className="cancel-btn"
-                  onClick={() =>
-                    setShowModal(false)
-                  }
+                  className="an-secondary-btn"
+                  onClick={() => setShowProjectModal(false)}
                 >
                   Cancel
                 </button>
 
-                <button
-                  type="submit"
-                  className="modal-create-btn"
-                >
-                  {editingProject
-                    ? "Save Changes"
-                    : "Create Project"}
+                <button type="submit" className="an-primary-btn">
+                  {editingProject ? "Save Changes" : "Create Project"}
                 </button>
-
               </div>
-
             </form>
-
           </div>
-
-        </div>
-
+        </ModalOverlay>
       )}
 
-
-      {/* =================================================
-          DELETE MODAL
-      ================================================= */}
-
-      {showDeleteModal && (
-
-        <div className="modal-overlay">
-
-          <div className="delete-modal">
-
-            <div className="delete-icon">
-              !
-            </div>
-
-            <h2>
-              Delete Project?
-            </h2>
-
-            <p>
-              Are you sure you want to delete
-              <strong>
-                {" "}
-                {projectToDelete?.name}
-              </strong>
-              ?
-            </p>
-
-            <p className="warning-text">
-              This action cannot be undone.
-            </p>
-
-            <div className="modal-actions">
+      {showSheetModal && (
+        <ModalOverlay onClose={() => setShowSheetModal(false)}>
+          <div className="an-modal">
+            <div className="an-modal-header">
+              <div>
+                <span className="an-modal-eyebrow">CERTIFICATE DATASET</span>
+                <h2>Add Certificate Sheet</h2>
+                <p>
+                  Add a separate certificate dataset inside this project.
+                </p>
+              </div>
 
               <button
-                className="cancel-btn"
-                onClick={() =>
-                  setShowDeleteModal(false)
-                }
+                className="an-modal-close"
+                type="button"
+                onClick={() => setShowSheetModal(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={saveSheet}>
+              <label className="an-form-label" htmlFor="sheet-name">
+                Certificate Sheet Name
+              </label>
+
+              {formError && (
+                <p
+                  style={{
+                    margin: "0 0 10px",
+                    color: "#b94343",
+                    fontSize: "12px",
+                    lineHeight: 1.5,
+                    fontWeight: 600,
+                  }}
+                >
+                  {formError}
+                </p>
+              )}
+
+              <input
+                id="sheet-name"
+                className="an-form-input"
+                value={sheetName}
+                onChange={(event) => setSheetName(event.target.value)}
+                placeholder="e.g. AWS Workshop"
+                autoFocus
+                required
+              />
+
+              <div className="an-modal-actions">
+                <button
+                  type="button"
+                  className="an-secondary-btn"
+                  onClick={() => setShowSheetModal(false)}
+                >
+                  Cancel
+                </button>
+
+                <button type="submit" className="an-primary-btn">
+                  Create Sheet
+                </button>
+              </div>
+            </form>
+          </div>
+        </ModalOverlay>
+      )}
+
+      {showDeleteModal && (
+        <ModalOverlay onClose={() => setShowDeleteModal(false)}>
+          <div className="an-modal an-delete-modal">
+            <div className="an-delete-icon">!</div>
+            <span className="an-modal-eyebrow">DELETE PROJECT</span>
+
+            <h2>Delete this project?</h2>
+
+            <p>
+              This will remove{" "}
+              <strong>{projectToDelete?.name}</strong> from the project
+              workspace.
+            </p>
+
+            <div className="an-modal-actions">
+              <button
+                type="button"
+                className="an-secondary-btn"
+                onClick={() => setShowDeleteModal(false)}
               >
                 Cancel
               </button>
 
               <button
-                className="delete-confirm-btn"
-                onClick={confirmDelete}
+                type="button"
+                className="an-danger-btn"
+                onClick={confirmDeleteProject}
               >
                 Delete Project
               </button>
-
             </div>
-
           </div>
-
-        </div>
-
+        </ModalOverlay>
       )}
 
+      {sheetToDelete && (
+        <ModalOverlay onClose={() => setSheetToDelete(null)}>
+          <div className="an-modal an-delete-modal">
+            <div className="an-delete-icon">!</div>
+            <span className="an-modal-eyebrow">DELETE SHEET</span>
+
+            <h2>Delete this sheet?</h2>
+
+            <p>
+              This will remove{" "}
+              <strong>{sheetToDelete.name}</strong> from{" "}
+              <strong>{selectedProject?.name}</strong>.
+            </p>
+
+            <div className="an-modal-actions">
+              <button
+                type="button"
+                className="an-secondary-btn"
+                onClick={() => setSheetToDelete(null)}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="an-danger-btn"
+                onClick={confirmDeleteSheet}
+              >
+                Delete Sheet
+              </button>
+            </div>
+          </div>
+        </ModalOverlay>
+      )}
     </div>
   );
 }
 
+function ProjectsView({
+  projects,
+  search,
+  setSearch,
+  dateFilter,
+  setDateFilter,
+  totalCertificates,
+  totalSheets,
+  onCreate,
+  onOpenProject,
+  onEditProject,
+  onDeleteProject,
+  showMoreMenu,
+  setShowMoreMenu,
+}) {
+  return (
+    <>
+      <section className="an-page-heading">
+        <div>
+          <span className="an-eyebrow">PROJECT MANAGEMENT</span>
+          <h1>Projects</h1>
+          <p>Organize and manage your certificate projects.</p>
+        </div>
 
-/* =====================================================
-   PROJECT CARD
-===================================================== */
+        <button className="an-primary-btn an-create-btn" onClick={onCreate}>
+          <span>＋</span>
+          Create Project
+        </button>
+      </section>
+
+      <section className="an-toolbar">
+        <div className="an-search">
+          <span aria-hidden="true">⌕</span>
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search projects..."
+            aria-label="Search projects"
+          />
+        </div>
+
+        <div className="an-toolbar-right">
+          <select
+            value={dateFilter}
+            onChange={(event) => setDateFilter(event.target.value)}
+            aria-label="Filter projects by date"
+          >
+            <option>All Dates</option>
+            <option>Today</option>
+            <option>This Month</option>
+            <option>This Year</option>
+          </select>
+
+          <button className="an-primary-btn an-toolbar-create" onClick={onCreate}>
+            <span>＋</span>
+            Create Project
+          </button>
+        </div>
+      </section>
+
+      <section className="an-workspace-strip">
+        <div>
+          <strong>{projects.length}</strong>
+          <span>Visible Projects</span>
+        </div>
+
+        <div>
+          <strong>{totalSheets}</strong>
+          <span>Certificate Sheets</span>
+        </div>
+
+        <div>
+          <strong>{totalCertificates}</strong>
+          <span>Certificates</span>
+        </div>
+      </section>
+
+      {projects.length > 0 ? (
+        <section className="an-project-grid">
+          {projects.map((project) => (
+            <ProjectCard
+              key={project.id}
+              project={project}
+              onOpen={() => onOpenProject(project)}
+              onEdit={() => onEditProject(project)}
+              onDelete={() => onDeleteProject(project)}
+              showMenu={showMoreMenu === project.id}
+              onToggleMenu={() =>
+                setShowMoreMenu((current) =>
+                  current === project.id ? null : project.id
+                )
+              }
+              onCloseMenu={() => setShowMoreMenu(null)}
+            />
+          ))}
+        </section>
+      ) : (
+        <div className="an-empty-state">
+          <div className="an-empty-icon">▣</div>
+          <span className="an-eyebrow">PROJECT WORKSPACE</span>
+          <h2>No projects found</h2>
+          <p>
+            Create a project or change your search and date filter to see
+            available workspaces.
+          </p>
+          <button className="an-primary-btn" onClick={onCreate}>
+            ＋ Create Project
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
 
 function ProjectCard({
   project,
+  onOpen,
   onEdit,
   onDelete,
+  showMenu,
+  onToggleMenu,
+  onCloseMenu,
 }) {
-
-  const statusClass =
-    project.status
-      .toLowerCase()
-      .replace(" ", "-");
+  const sheets = project.sheets || [];
+  const certificates = sheets.reduce(
+    (sum, sheet) => sum + Number(sheet.certificates || 0),
+    0
+  );
 
   return (
+    <article className="an-project-card">
+      <div className="an-card-top">
+        <div className="an-project-icon">▣</div>
 
-    <div className="project-card">
+        <div className="an-card-menu-wrap">
+          <button
+            className="an-icon-btn"
+            type="button"
+            onClick={onToggleMenu}
+            aria-label={`More options for ${project.name}`}
+          >
+            ⋮
+          </button>
 
-      <div className="card-top">
-
-        <div className="folder-icon">
-          📁
+          {showMenu && (
+            <div className="an-more-menu">
+              <button type="button" onClick={onEdit}>
+                Edit project
+              </button>
+              <button type="button" className="danger-text" onClick={onDelete}>
+                Delete project
+              </button>
+              <button type="button" onClick={onCloseMenu}>
+                Close
+              </button>
+            </div>
+          )}
         </div>
-
-        <span
-          className={`status-badge ${statusClass}`}
-        >
-          {project.status}
-        </span>
-
-        <button
-          className="more-btn"
-          type="button"
-          onClick={() =>
-            onEdit(project)
-          }
-        >
-          ⋮
-        </button>
-
       </div>
 
-
-      <h2>
-        {project.name}
-      </h2>
-
-
-      <p className="project-description">
-        {project.description}
-      </p>
-
-
-      <div className="project-stats">
-
-        <div className="stat">
-
-          <span className="stat-icon">
-            ▤
-          </span>
-
-          <div>
-
-            <small>
-              Certificates
-            </small>
-
-            <strong>
-              {project.certificates}
-            </strong>
-
-          </div>
-
-        </div>
-
-
-        <div className="stat">
-
-          <span className="stat-icon">
-            ●
-          </span>
-
-          <div>
-
-            <small>
-              Students
-            </small>
-
-            <strong>
-              {project.students}
-            </strong>
-
-          </div>
-
-        </div>
-
+      <div className="an-project-title-row">
+        <h2>{project.name}</h2>
+        <span className="an-status active">{project.status}</span>
       </div>
 
+      <p className="an-project-description">{project.description}</p>
 
-      <div className="project-dates">
-
-        <span>
-          Created: {project.created}
-        </span>
-
-        <span>
-          Updated: {project.updated}
-        </span>
-
-      </div>
-
-
-      <div className="project-actions">
-
-        <button
-          type="button"
-          onClick={() =>
-            alert(
-              `Opening ${project.name}`
-            )
-          }
-        >
-          <span>□</span>
-          Open
-        </button>
-
-
-        <button
-          type="button"
-          onClick={() =>
-            alert(
-              "Upload module will be connected next."
-            )
-          }
-        >
-          <span>⇧</span>
-          Upload
-        </button>
-
-
-        <button
-          type="button"
-          onClick={() =>
-            alert(
-              "Extracted data module will be connected next."
-            )
-          }
-        >
+      <div className="an-card-stats">
+        <div>
           <span>▤</span>
-          Data
-        </button>
-
-
-        <button
-          type="button"
-          onClick={() =>
-            alert(
-              "Excel download will be connected next."
-            )
-          }
-        >
-          <span>▣</span>
-          Excel
-        </button>
-
-
-        <button
-          type="button"
-          onClick={() =>
-            onEdit(project)
-          }
-        >
-          <span>✎</span>
-          Edit
-        </button>
-
-      </div>
-
-
-      <button
-        className="delete-project-btn"
-        type="button"
-        onClick={() =>
-          onDelete(project)
-        }
-      >
-        Delete Project
-      </button>
-
-    </div>
-  );
-}
-
-
-/* =====================================================
-   EMPTY STATE
-===================================================== */
-
-function EmptyState({ onCreate }) {
-
-  return (
-
-    <div className="empty-state">
-
-      <div className="empty-icon">
-        📁
-      </div>
-
-      <div>
-
-        <div className="empty-eyebrow">
-          PROJECT WORKSPACE
+          <strong>{sheets.length}</strong>
+          <small>Certificate Sheets</small>
         </div>
 
-        <h2>
-          No projects yet
-        </h2>
-
-        <p>
-          Create your first project to start
-          organizing certificate data.
-        </p>
-
+        <div>
+          <span>▣</span>
+          <strong>{certificates}</strong>
+          <small>Certificates</small>
+        </div>
       </div>
 
-      <button
-        className="empty-create-btn"
-        onClick={onCreate}
-      >
-        ＋ Create Project
-      </button>
+      <div className="an-card-footer">
+        <span>Updated {project.updatedAt}</span>
 
-    </div>
-
+        <button className="an-open-btn" type="button" onClick={onOpen}>
+          Open Project
+          <span>→</span>
+        </button>
+      </div>
+    </article>
   );
 }
 
+function ProjectDetailsView({
+  project,
+  stats,
+  onBack,
+  onAddSheet,
+  onOpenSheet,
+  onDeleteSheet,
+}) {
+  const sheets = project.sheets || [];
+
+  return (
+    <>
+      <button className="an-back-btn" type="button" onClick={onBack}>
+        ← Back to Projects
+      </button>
+
+      <section className="an-detail-heading">
+        <div>
+          <span className="an-eyebrow">PROJECT</span>
+          <h1>{project.name}</h1>
+          <p>{project.description}</p>
+        </div>
+
+        <button className="an-primary-btn an-add-sheet-btn" onClick={onAddSheet}>
+          <span>＋</span>
+          Add Certificate Sheet
+        </button>
+      </section>
+
+      <section className="an-summary-grid">
+        <SummaryCard
+          label="Total Certificate Sheets"
+          value={stats.sheets}
+          icon="▤"
+          accent="blue"
+        />
+        <SummaryCard
+          label="Total Certificates"
+          value={stats.certificates}
+          icon="▣"
+          accent="gold"
+        />
+        <SummaryCard
+          label="Last Updated"
+          value={project.updatedAt}
+          icon="◷"
+          accent="green"
+        />
+        <SummaryCard
+          label="Project Status"
+          value={project.status}
+          icon="✓"
+          accent="blue"
+        />
+      </section>
+
+      <section className="an-section-heading">
+        <div>
+          <span className="an-eyebrow">CERTIFICATE DATASETS</span>
+          <h2>Certificate Sheets</h2>
+          <p>
+            Each sheet is an independent certificate dataset inside this
+            project.
+          </p>
+        </div>
+
+        <span className="an-count-badge">{sheets.length} Sheets</span>
+      </section>
+
+      {sheets.length > 0 ? (
+        <section className="an-sheet-grid">
+          {sheets.map((sheet) => (
+            <SheetCard
+              key={sheet.id}
+              sheet={sheet}
+              onOpen={() => onOpenSheet(sheet)}
+              onDelete={() => onDeleteSheet(sheet)}
+            />
+          ))}
+        </section>
+      ) : (
+        <div className="an-empty-sheet">
+          <div className="an-empty-icon">▤</div>
+          <h3>No certificate sheets yet</h3>
+          <p>
+            Add your first sheet to organize certificates for a workshop,
+            training program, or event.
+          </p>
+          <button className="an-primary-btn" onClick={onAddSheet}>
+            ＋ Add Certificate Sheet
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SummaryCard({ label, value, icon, accent }) {
+  return (
+    <div className="an-summary-card">
+      <div className={`an-summary-icon ${accent}`}>{icon}</div>
+      <div>
+        <span>{label}</span>
+        <strong>{value}</strong>
+      </div>
+    </div>
+  );
+}
+
+function SheetCard({ sheet, onOpen, onDelete }) {
+  return (
+    <article className="an-sheet-card">
+      <div className="an-sheet-card-top">
+        <div className="an-sheet-icon">▤</div>
+
+        <div className="an-sheet-card-actions">
+          <span className="an-status active">{sheet.status}</span>
+          <button
+            className="an-sheet-delete-btn"
+            type="button"
+            onClick={onDelete}
+            title={`Delete ${sheet.name}`}
+            aria-label={`Delete ${sheet.name}`}
+          >
+            🗑️
+          </button>
+        </div>
+      </div>
+
+      <h3>{sheet.name}</h3>
+
+      <div className="an-sheet-count">
+        <strong>{sheet.certificates}</strong>
+        <span>Certificates</span>
+      </div>
+
+      <div className="an-sheet-meta">
+        <span>Updated {sheet.updatedAt}</span>
+        <span>
+          {sheet.processed} processed
+        </span>
+      </div>
+
+      <button className="an-open-sheet-btn" type="button" onClick={onOpen}>
+        Open
+        <span>→</span>
+      </button>
+    </article>
+  );
+}
+
+function SheetDetailsView({ project, sheet, onBack, onUpload }) {
+  const processingRate =
+    sheet.certificates > 0
+      ? Math.round((sheet.processed / sheet.certificates) * 100)
+      : 0;
+
+  return (
+    <>
+      <button className="an-back-btn" type="button" onClick={onBack}>
+        ← Back to Project
+      </button>
+
+      <section className="an-detail-heading">
+        <div>
+          <span className="an-eyebrow">CERTIFICATE SHEET</span>
+          <h1>{sheet.name}</h1>
+          <p>
+            {project.name} <span className="an-path-separator">/</span>{" "}
+            {sheet.name}
+          </p>
+        </div>
+
+        <button className="an-primary-btn an-upload-btn" onClick={onUpload}>
+          ⇧ Upload Certificates
+        </button>
+      </section>
+
+      <section className="an-summary-grid">
+        <SummaryCard
+          label="Total Certificates"
+          value={sheet.certificates}
+          icon="▣"
+          accent="blue"
+        />
+        <SummaryCard
+          label="Successfully Processed"
+          value={sheet.processed}
+          icon="✓"
+          accent="green"
+        />
+        <SummaryCard
+          label="Duplicate Warnings"
+          value={sheet.duplicates}
+          icon="!"
+          accent="gold"
+        />
+        <SummaryCard
+          label="Pending Review"
+          value={sheet.pending}
+          icon="◷"
+          accent="orange"
+        />
+      </section>
+
+      
+      <section className="an-actions-section">
+        <div className="an-section-heading compact">
+          <div>
+            <span className="an-eyebrow">SHEET ACTIONS</span>
+            <h2>Manage this dataset</h2>
+          </div>
+        </div>
+
+        <div className="an-action-grid">
+          <ActionCard
+            icon="⇧"
+            title="Upload Certificates"
+            description="Add single or bulk certificate files."
+            button="Upload Certificates"
+            primary
+            onClick={onUpload}
+          />
+
+          <ActionCard
+            icon="▤"
+            title="View Extracted Data"
+            description="Review the structured data extracted from certificates."
+            button="View Extracted Data"
+            onClick={() =>
+              window.alert("Extracted Data will be connected here next.")
+            }
+          />
+
+          <ActionCard
+            icon="▣"
+            title="Download Excel"
+            description="Export this dataset into the project workbook."
+            button="Download Excel"
+            onClick={() =>
+              window.alert("Excel export will be connected here next.")
+            }
+          />
+        </div>
+      </section>
+    </>
+  );
+}
+
+function ActionCard({ icon, title, description, button, primary, onClick }) {
+  return (
+    <article className="an-action-card">
+      <div className="an-action-icon">{icon}</div>
+      <h3>{title}</h3>
+      <p>{description}</p>
+
+      <button
+        className={primary ? "an-primary-btn" : "an-secondary-action-btn"}
+        onClick={onClick}
+      >
+        {button}
+      </button>
+    </article>
+  );
+}
+
+function ModalOverlay({ children, onClose }) {
+  return (
+    <div className="an-modal-overlay" onClick={onClose}>
+      <div onClick={(event) => event.stopPropagation()}>{children}</div>
+    </div>
+  );
+}
 
 export default ProjectsPage;
