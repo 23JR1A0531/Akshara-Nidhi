@@ -68,6 +68,12 @@ const DEMO_PROJECTS = [
   },
 ];
 
+const handleNavigation = (label) => {
+  if (label === "Dashboard") {
+    window.location.href = "/";
+  }
+};
+
 const navigationItems = [
   { icon: "▦", label: "Dashboard" },
   { icon: "▣", label: "Projects", active: true },
@@ -426,6 +432,7 @@ function ProjectsPage() {
               key={item.label}
               className={`sidebar-nav-item ${item.active ? "active" : ""}`}
               type="button"
+              onClick={() => handleNavigation(item.label)}
             >
               <span className="nav-icon">{item.icon}</span>
               <span>{item.label}</span>

@@ -28,29 +28,16 @@ import "./DashboardPage.css";
 function Sidebar() {
 
   const handleNavigation = (page) => {
+    if (page === "projects") {
+      window.location.href = "/projects";
+      return;
+    }
+
     console.log(`Navigate to: ${page}`);
-
-    /*
-      Future React Router navigation:
-
-      dashboard     -> /dashboard
-      projects      -> /projects
-      upload        -> /upload
-      records       -> /records
-      reports       -> /reports
-      settings      -> /settings
-    */
   };
 
   const handleLogout = () => {
     console.log("Logout action triggered");
-
-    /*
-      Future:
-      - Clear authentication token
-      - Clear session
-      - Navigate to /login
-    */
   };
 
   return (
