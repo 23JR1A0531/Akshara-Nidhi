@@ -1,4 +1,4 @@
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from db import get_db_connection
 
 
@@ -41,3 +41,6 @@ def get_user_by_email(email):
     connection.close()
 
     return user
+
+def verify_password(password, password_hash):
+    return check_password_hash(password_hash, password)
