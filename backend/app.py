@@ -18,7 +18,8 @@ from models.project import (
 from models.certificate import (
     create_certificate,
     get_certificates_by_project,
-    get_certificate_by_id
+    get_certificate_by_id,
+    delete_certificate
 )
 
 from services.ocr_service import (
@@ -418,6 +419,20 @@ def get_certificate_api(certificate_id):
 # ==============================
 # Run Application
 # ==============================
+
+@app.route("/api/certificates/<int:certificate_id>", methods=["DELETE"])
+def delete_certificate_api(certificate_id):
+
+    deleted = delete_certificate(certificate_id)
+
+    if not deleted:
+        return jsonify({
+            "message": "Certificate not found"
+        }), 404
+
+    return jsonify({
+        "message": "Certificate deleted successfully"
+    }), 200
 
 if __name__ == "__main__":
     app.run(debug=True)

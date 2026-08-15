@@ -102,3 +102,22 @@ def get_certificate_by_id(certificate_id):
     connection.close()
 
     return certificate
+
+def delete_certificate(certificate_id):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = """
+        DELETE FROM certificates
+        WHERE id = %s
+    """
+
+    cursor.execute(query, (certificate_id,))
+    connection.commit()
+
+    deleted = cursor.rowcount > 0
+
+    cursor.close()
+    connection.close()
+
+    return deleted
