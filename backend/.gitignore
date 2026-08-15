@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables
+.env
+
+# Uploaded certificate files
+uploads/
+models/uploads/
+
+# OCR temporary files
+*.png
+*.jpg
+*.jpeg
+*.pdf

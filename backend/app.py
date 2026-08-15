@@ -1,9 +1,65 @@
 from flask import Flask, jsonify, request
-from models.user import create_user, get_user_by_email, verify_password
-from models.project import create_project, get_projects, get_project_by_id, update_project, delete_project
+from werkzeug.utils import secure_filename
+
+from models.user import (
+    create_user,
+    get_user_by_email,
+    verify_password
+)
+
+from models.project import (
+    create_project,
+    get_projects,
+    get_project_by_id,
+    update_project,
+    delete_project
+)
+
+from models.certificate import (
+    create_certificate,
+    get_certificates_by_project,
+    get_certificate_by_id
+)
+
+from services.ocr_service import (
+    extract_text_from_pdf,
+    extract_text_from_image
+)
+
+from services.extract_service import extract_certificate_data
+
+import os
+
 
 app = Flask(__name__)
 
+
+# ==============================
+# Upload Configuration
+# ==============================
+
+UPLOAD_FOLDER = os.path.join(os.getcwd(), "uploads")
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+ALLOWED_EXTENSIONS = {
+    "pdf",
+    "png",
+    "jpg",
+    "jpeg"
+}
+
+
+def allowed_file(filename):
+    return "." in filename and \
+           filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+# ==============================
+# Home
+# ==============================
 
 @app.route("/")
 def home():
@@ -12,8 +68,13 @@ def home():
     })
 
 
+# ==============================
+# Register
+# ==============================
+
 @app.route("/api/register", methods=["POST"])
 def register():
+
     data = request.get_json()
 
     name = data.get("name")
@@ -32,15 +93,25 @@ def register():
             "message": "Email already registered"
         }), 409
 
-    user_id = create_user(name, email, password)
+    user_id = create_user(
+        name,
+        email,
+        password
+    )
 
     return jsonify({
         "message": "User registered successfully",
         "user_id": user_id
     }), 201
 
+
+# ==============================
+# Login
+# ==============================
+
 @app.route("/api/login", methods=["POST"])
 def login():
+
     data = request.get_json()
 
     email = data.get("email")
@@ -58,7 +129,10 @@ def login():
             "message": "Invalid email or password"
         }), 401
 
-    if not verify_password(password, user["password_hash"]):
+    if not verify_password(
+        password,
+        user["password_hash"]
+    ):
         return jsonify({
             "message": "Invalid email or password"
         }), 401
@@ -71,8 +145,14 @@ def login():
         "role": user["role"]
     }), 200
 
+
+# ==============================
+# Create Project
+# ==============================
+
 @app.route("/api/projects", methods=["POST"])
 def create_project_api():
+
     data = request.get_json()
 
     project_name = data.get("project_name")
@@ -95,16 +175,28 @@ def create_project_api():
         "project_id": project_id
     }), 201
 
+
+# ==============================
+# Get Projects
+# ==============================
+
 @app.route("/api/projects", methods=["GET"])
 def get_projects_api():
+
     projects = get_projects()
 
     return jsonify({
         "projects": projects
     }), 200
 
+
+# ==============================
+# Get Single Project
+# ==============================
+
 @app.route("/api/projects/<int:project_id>", methods=["GET"])
 def get_project_api(project_id):
+
     project = get_project_by_id(project_id)
 
     if not project:
@@ -114,8 +206,14 @@ def get_project_api(project_id):
 
     return jsonify(project), 200
 
+
+# ==============================
+# Update Project
+# ==============================
+
 @app.route("/api/projects/<int:project_id>", methods=["PUT"])
 def update_project_api(project_id):
+
     data = request.get_json()
 
     project_name = data.get("project_name")
@@ -141,8 +239,14 @@ def update_project_api(project_id):
         "message": "Project updated successfully"
     }), 200
 
+
+# ==============================
+# Delete Project
+# ==============================
+
 @app.route("/api/projects/<int:project_id>", methods=["DELETE"])
 def delete_project_api(project_id):
+
     deleted = delete_project(project_id)
 
     if not deleted:
@@ -153,6 +257,167 @@ def delete_project_api(project_id):
     return jsonify({
         "message": "Project deleted successfully"
     }), 200
+
+
+# ==============================
+# Upload Certificate
+# ==============================
+
+@app.route("/api/certificates/upload", methods=["POST"])
+def upload_certificate():
+
+    # Check file
+    if "file" not in request.files:
+        return jsonify({
+            "message": "Certificate file is required"
+        }), 400
+
+    file = request.files["file"]
+
+    # Check filename
+    if file.filename == "":
+        return jsonify({
+            "message": "No file selected"
+        }), 400
+
+    # Check extension
+    if not allowed_file(file.filename):
+        return jsonify({
+            "message": "File type not allowed"
+        }), 400
+
+    # Get form data
+    project_id = request.form.get("project_id")
+    uploaded_by = request.form.get("uploaded_by")
+    certificate_type = request.form.get("certificate_type")
+
+    # Validate required fields
+    if not project_id or not uploaded_by:
+        return jsonify({
+            "message": "project_id and uploaded_by are required"
+        }), 400
+
+    # Secure filename
+    filename = secure_filename(file.filename)
+
+    # Actual file path
+    file_path = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        filename
+    )
+
+    # Database path
+    db_file_path = os.path.join(
+        "uploads",
+        filename
+    )
+
+    # Save uploaded file
+    file.save(file_path)
+
+    try:
+
+        # ==============================
+        # OCR
+        # ==============================
+
+        if filename.lower().endswith(".pdf"):
+
+            extracted_text = extract_text_from_pdf(
+                file_path
+            )
+
+        else:
+
+            extracted_text = extract_text_from_image(
+                file_path
+            )
+
+        # ==============================
+        # Extract Certificate Data
+        # ==============================
+
+        extracted_data = extract_certificate_data(
+            extracted_text
+        )
+
+        # ==============================
+        # Save Certificate + Extracted Data
+        # ==============================
+
+        certificate_id = create_certificate(
+            project_id,
+            filename,
+            db_file_path,
+            certificate_type,
+            uploaded_by,
+            extracted_data.get("name"),
+            extracted_data.get("course"),
+            extracted_data.get("score"),
+            extracted_data.get("date"),
+            extracted_data.get("roll_number")
+        )
+
+    except Exception as error:
+
+        return jsonify({
+            "message": "Certificate processing failed",
+            "error": str(error)
+        }), 500
+
+    return jsonify({
+        "message": "Certificate uploaded and processed successfully",
+        "certificate_id": certificate_id,
+        "file_name": filename,
+        "file_path": db_file_path,
+        "extracted_data": extracted_data
+    }), 201
+
+
+# ==============================
+# Get Project Certificates
+# ==============================
+
+@app.route(
+    "/api/projects/<int:project_id>/certificates",
+    methods=["GET"]
+)
+def get_project_certificates_api(project_id):
+
+    certificates = get_certificates_by_project(
+        project_id
+    )
+
+    return jsonify({
+        "certificates": certificates
+    }), 200
+
+
+# ==============================
+# Get Single Certificate
+# ==============================
+
+@app.route(
+    "/api/certificates/<int:certificate_id>",
+    methods=["GET"]
+)
+def get_certificate_api(certificate_id):
+
+    certificate = get_certificate_by_id(
+        certificate_id
+    )
+
+    if not certificate:
+        return jsonify({
+            "message": "Certificate not found"
+        }), 404
+
+    return jsonify(certificate), 200
+
+
+# ==============================
+# Run Application
+# ==============================
 
 if __name__ == "__main__":
     app.run(debug=True)

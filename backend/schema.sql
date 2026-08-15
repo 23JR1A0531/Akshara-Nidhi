@@ -16,3 +16,22 @@ CREATE TABLE projects (
 
     FOREIGN KEY (created_by) REFERENCES users(id)
 );
+
+CREATE TABLE certificates (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    project_id INT NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    certificate_type VARCHAR(100),
+    uploaded_by INT NOT NULL,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    student_name VARCHAR(255),
+    course_name VARCHAR(255),
+    score VARCHAR(50),
+    certificate_date VARCHAR(100),
+    roll_number VARCHAR(100),
+
+    FOREIGN KEY (project_id) REFERENCES projects(id),
+    FOREIGN KEY (uploaded_by) REFERENCES users(id)
+);
