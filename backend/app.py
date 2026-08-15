@@ -20,7 +20,8 @@ from models.certificate import (
     get_certificates_by_project,
     get_certificate_by_id,
     delete_certificate,
-    update_certificate_status
+    update_certificate_status,
+    search_certificates
 )
 
 from services.ocr_service import (
@@ -476,7 +477,21 @@ def update_certificate_status_api(certificate_id):
         "processing_status": processing_status
     }), 200
 
+@app.route("/api/certificates/search", methods=["GET"])
+def search_certificates_api():
 
+    search_term = request.args.get("q", "").strip()
+
+    if not search_term:
+        return jsonify({
+            "message": "Search term is required"
+        }), 400
+
+    certificates = search_certificates(search_term)
+
+    return jsonify({
+        "certificates": certificates
+    }), 200
 
 if __name__ == "__main__":
     app.run(debug=True)

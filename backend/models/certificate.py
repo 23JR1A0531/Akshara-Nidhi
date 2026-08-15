@@ -154,3 +154,40 @@ def update_certificate_status(
     connection.close()
 
     return updated
+
+def search_certificates(search_term):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    query = """
+        SELECT id, project_id, file_name, file_path,
+               certificate_type, uploaded_by, uploaded_at,
+               student_name, course_name, score,
+               certificate_date, roll_number,
+               processing_status, processing_error
+        FROM certificates
+        WHERE student_name LIKE %s
+           OR course_name LIKE %s
+           OR certificate_type LIKE %s
+           OR roll_number LIKE %s
+        ORDER BY uploaded_at DESC
+    """
+
+    search_pattern = "%" + search_term + "%"
+
+    cursor.execute(
+        query,
+        (
+            search_pattern,
+            search_pattern,
+            search_pattern,
+            search_pattern
+        )
+    )
+
+    certificates = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return certificates
