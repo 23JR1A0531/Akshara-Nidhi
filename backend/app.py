@@ -19,7 +19,8 @@ from models.certificate import (
     create_certificate,
     get_certificates_by_project,
     get_certificate_by_id,
-    delete_certificate
+    delete_certificate,
+    update_certificate_status
 )
 
 from services.ocr_service import (
@@ -433,6 +434,49 @@ def delete_certificate_api(certificate_id):
     return jsonify({
         "message": "Certificate deleted successfully"
     }), 200
+
+
+@app.route(
+    "/api/certificates/<int:certificate_id>/status",
+    methods=["PUT"]
+)
+def update_certificate_status_api(certificate_id):
+
+    data = request.get_json()
+
+    processing_status = data.get("processing_status")
+    processing_error = data.get("processing_error")
+
+    allowed_statuses = {
+        "uploaded",
+        "processing",
+        "processed",
+        "failed"
+    }
+
+    if processing_status not in allowed_statuses:
+        return jsonify({
+            "message": "Invalid processing status"
+        }), 400
+
+    updated = update_certificate_status(
+        certificate_id,
+        processing_status,
+        processing_error
+    )
+
+    if not updated:
+        return jsonify({
+            "message": "Certificate not found"
+        }), 404
+
+    return jsonify({
+        "message": "Certificate status updated successfully",
+        "certificate_id": certificate_id,
+        "processing_status": processing_status
+    }), 200
+
+
 
 if __name__ == "__main__":
     app.run(debug=True)

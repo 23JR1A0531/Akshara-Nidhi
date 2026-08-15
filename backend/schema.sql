@@ -32,6 +32,9 @@ CREATE TABLE certificates (
     certificate_date VARCHAR(100),
     roll_number VARCHAR(100),
 
+    processing_status VARCHAR(20) NOT NULL DEFAULT 'processed',
+    processing_error TEXT,
+
     FOREIGN KEY (project_id) REFERENCES projects(id),
     FOREIGN KEY (uploaded_by) REFERENCES users(id)
 );

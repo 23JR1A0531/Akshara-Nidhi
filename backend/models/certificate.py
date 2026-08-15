@@ -121,3 +121,36 @@ def delete_certificate(certificate_id):
     connection.close()
 
     return deleted
+
+def update_certificate_status(
+    certificate_id,
+    processing_status,
+    processing_error=None
+):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = """
+        UPDATE certificates
+        SET processing_status = %s,
+            processing_error = %s
+        WHERE id = %s
+    """
+
+    cursor.execute(
+        query,
+        (
+            processing_status,
+            processing_error,
+            certificate_id
+        )
+    )
+
+    connection.commit()
+
+    updated = cursor.rowcount > 0
+
+    cursor.close()
+    connection.close()
+
+    return updated
