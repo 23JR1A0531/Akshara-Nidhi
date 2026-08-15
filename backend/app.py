@@ -30,6 +30,7 @@ from services.ocr_service import (
 )
 
 from services.extract_service import extract_certificate_data
+from services.excel_service import create_certificates_excel
 
 import os
 
@@ -491,6 +492,47 @@ def search_certificates_api():
 
     return jsonify({
         "certificates": certificates
+    }), 200
+
+
+@app.route(
+    "/api/projects/<int:project_id>/certificates/export",
+    methods=["GET"]
+)
+def export_project_certificates_api(project_id):
+
+    certificates = get_certificates_by_project(project_id)
+
+    if not certificates:
+        return jsonify({
+            "message": "No certificates found for this project"
+        }), 404
+
+    export_folder = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        "exports"
+    )
+
+    os.makedirs(export_folder, exist_ok=True)
+
+    output_path = os.path.join(
+        export_folder,
+        f"project_{project_id}_certificates.xlsx"
+    )
+
+    create_certificates_excel(
+        certificates,
+        output_path
+    )
+
+    return jsonify({
+        "message": "Certificates exported successfully",
+        "file_name": f"project_{project_id}_certificates.xlsx",
+        "file_path": os.path.join(
+            "uploads",
+            "exports",
+            f"project_{project_id}_certificates.xlsx"
+        )
     }), 200
 
 if __name__ == "__main__":
