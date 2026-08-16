@@ -15,6 +15,14 @@ from models.project import (
     delete_project
 )
 
+from models.sheet import (
+    create_sheet,
+    get_sheets_by_project,
+    get_sheet_by_id,
+    update_sheet,
+    delete_sheet
+)
+
 from models.certificate import (
     create_certificate,
     get_certificates_by_project,
@@ -534,6 +542,126 @@ def export_project_certificates_api(project_id):
             f"project_{project_id}_certificates.xlsx"
         )
     }), 200
+
+
+@app.route("/api/projects/<int:project_id>/sheets", methods=["POST"])
+def create_sheet_api(project_id):
+    data = request.get_json()
+
+    if not data or not data.get("sheet_name"):
+        return jsonify({
+            "message": "Sheet name is required"
+        }), 400
+
+    sheet_name = data["sheet_name"].strip()
+
+    if not sheet_name:
+        return jsonify({
+            "message": "Sheet name cannot be empty"
+        }), 400
+
+    created_by = data.get("created_by", 1)
+
+    try:
+        sheet_id = create_sheet(
+            project_id,
+            sheet_name,
+            created_by
+        )
+
+        return jsonify({
+            "message": "Sheet created successfully",
+            "sheet_id": sheet_id,
+            "project_id": project_id,
+            "sheet_name": sheet_name
+        }), 201
+
+    except Exception as e:
+        if "Duplicate entry" in str(e):
+            return jsonify({
+                "message": "Sheet name already exists in this project"
+            }), 409
+
+        return jsonify({
+            "message": "Failed to create sheet",
+            "error": str(e)
+        }), 500
+
+
+@app.route("/api/projects/<int:project_id>/sheets", methods=["GET"])
+def get_sheets_api(project_id):
+    sheets = get_sheets_by_project(project_id)
+
+    return jsonify({
+        "project_id": project_id,
+        "sheets": sheets
+    }), 200
+
+@app.route("/api/sheets/<int:sheet_id>", methods=["DELETE"])
+def delete_sheet_api(sheet_id):
+    deleted = delete_sheet(sheet_id)
+
+    if not deleted:
+        return jsonify({
+            "message": "Sheet not found"
+        }), 404
+
+    return jsonify({
+        "message": "Sheet deleted successfully",
+        "sheet_id": sheet_id
+    }), 200
+
+@app.route("/api/sheets/<int:sheet_id>", methods=["GET"])
+def get_sheet_api(sheet_id):
+    sheet = get_sheet_by_id(sheet_id)
+
+    if not sheet:
+        return jsonify({
+            "message": "Sheet not found"
+        }), 404
+
+    return jsonify(sheet), 200
+
+@app.route("/api/sheets/<int:sheet_id>", methods=["PUT"])
+def update_sheet_api(sheet_id):
+    data = request.get_json()
+
+    if not data or not data.get("sheet_name"):
+        return jsonify({
+            "message": "Sheet name is required"
+        }), 400
+
+    sheet_name = data["sheet_name"].strip()
+
+    if not sheet_name:
+        return jsonify({
+            "message": "Sheet name cannot be empty"
+        }), 400
+
+    try:
+        updated = update_sheet(sheet_id, sheet_name)
+
+        if not updated:
+            return jsonify({
+                "message": "Sheet not found"
+            }), 404
+
+        return jsonify({
+            "message": "Sheet updated successfully",
+            "sheet_id": sheet_id,
+            "sheet_name": sheet_name
+        }), 200
+
+    except Exception as e:
+        if "Duplicate entry" in str(e):
+            return jsonify({
+                "message": "Sheet name already exists in this project"
+            }), 409
+
+        return jsonify({
+            "message": "Failed to update sheet",
+            "error": str(e)
+        }), 500
 
 if __name__ == "__main__":
     app.run(debug=True)
