@@ -17,9 +17,23 @@ CREATE TABLE projects (
     FOREIGN KEY (created_by) REFERENCES users(id)
 );
 
+CREATE TABLE sheets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    project_id INT NOT NULL,
+    sheet_name VARCHAR(150) NOT NULL,
+    created_by INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE (project_id, sheet_name),
+
+    FOREIGN KEY (project_id) REFERENCES projects(id),
+    FOREIGN KEY (created_by) REFERENCES users(id)
+);
+
 CREATE TABLE certificates (
     id INT AUTO_INCREMENT PRIMARY KEY,
     project_id INT NOT NULL,
+    sheet_id INT NOT NULL,
     file_name VARCHAR(255) NOT NULL,
     file_path VARCHAR(500) NOT NULL,
     certificate_type VARCHAR(100),
@@ -36,5 +50,6 @@ CREATE TABLE certificates (
     processing_error TEXT,
 
     FOREIGN KEY (project_id) REFERENCES projects(id),
+    FOREIGN KEY (sheet_id) REFERENCES sheets(id),
     FOREIGN KEY (uploaded_by) REFERENCES users(id)
 );
