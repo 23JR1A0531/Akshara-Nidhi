@@ -3,6 +3,8 @@ from db import get_db_connection
 
 def create_certificate(
     project_id,
+    sheet_id,
+    upload_link_id,
     file_name,
     file_path,
     certificate_type,
@@ -20,6 +22,8 @@ def create_certificate(
         INSERT INTO certificates
         (
             project_id,
+            sheet_id,
+            upload_link_id,
             file_name,
             file_path,
             certificate_type,
@@ -30,13 +34,18 @@ def create_certificate(
             certificate_date,
             roll_number
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (
+            %s, %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s
+        )
     """
 
     cursor.execute(
         query,
         (
             project_id,
+            sheet_id,
+            upload_link_id,
             file_name,
             file_path,
             certificate_type,
@@ -64,10 +73,22 @@ def get_certificates_by_project(project_id):
     cursor = connection.cursor(dictionary=True)
 
     query = """
-        SELECT id, project_id, file_name, file_path,
-               certificate_type, uploaded_by, uploaded_at,
-               student_name, course_name, score,
-               certificate_date, roll_number
+        SELECT id,
+               project_id,
+               sheet_id,
+               upload_link_id,
+               file_name,
+               file_path,
+               certificate_type,
+               uploaded_by,
+               uploaded_at,
+               student_name,
+               course_name,
+               score,
+               certificate_date,
+               roll_number,
+               processing_status,
+               processing_error
         FROM certificates
         WHERE project_id = %s
         ORDER BY uploaded_at DESC
@@ -82,15 +103,62 @@ def get_certificates_by_project(project_id):
     return certificates
 
 
+def get_certificates_by_sheet(sheet_id):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    query = """
+        SELECT id,
+               project_id,
+               sheet_id,
+               upload_link_id,
+               file_name,
+               file_path,
+               certificate_type,
+               uploaded_by,
+               uploaded_at,
+               student_name,
+               course_name,
+               score,
+               certificate_date,
+               roll_number,
+               processing_status,
+               processing_error
+        FROM certificates
+        WHERE sheet_id = %s
+        ORDER BY uploaded_at DESC
+    """
+
+    cursor.execute(query, (sheet_id,))
+    certificates = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return certificates
+
+
 def get_certificate_by_id(certificate_id):
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     query = """
-        SELECT id, project_id, file_name, file_path,
-               certificate_type, uploaded_by, uploaded_at,
-               student_name, course_name, score,
-               certificate_date, roll_number
+        SELECT id,
+               project_id,
+               sheet_id,
+               upload_link_id,
+               file_name,
+               file_path,
+               certificate_type,
+               uploaded_by,
+               uploaded_at,
+               student_name,
+               course_name,
+               score,
+               certificate_date,
+               roll_number,
+               processing_status,
+               processing_error
         FROM certificates
         WHERE id = %s
     """
@@ -102,6 +170,7 @@ def get_certificate_by_id(certificate_id):
     connection.close()
 
     return certificate
+
 
 def delete_certificate(certificate_id):
     connection = get_db_connection()
@@ -121,6 +190,7 @@ def delete_certificate(certificate_id):
     connection.close()
 
     return deleted
+
 
 def update_certificate_status(
     certificate_id,
@@ -155,16 +225,28 @@ def update_certificate_status(
 
     return updated
 
+
 def search_certificates(search_term):
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     query = """
-        SELECT id, project_id, file_name, file_path,
-               certificate_type, uploaded_by, uploaded_at,
-               student_name, course_name, score,
-               certificate_date, roll_number,
-               processing_status, processing_error
+        SELECT id,
+               project_id,
+               sheet_id,
+               upload_link_id,
+               file_name,
+               file_path,
+               certificate_type,
+               uploaded_by,
+               uploaded_at,
+               student_name,
+               course_name,
+               score,
+               certificate_date,
+               roll_number,
+               processing_status,
+               processing_error
         FROM certificates
         WHERE student_name LIKE %s
            OR course_name LIKE %s

@@ -1,6 +1,9 @@
 from flask import Flask, jsonify, request
 from werkzeug.utils import secure_filename
 
+import secrets
+import os
+
 from models.user import (
     create_user,
     get_user_by_email,
@@ -26,10 +29,19 @@ from models.sheet import (
 from models.certificate import (
     create_certificate,
     get_certificates_by_project,
+    get_certificates_by_sheet,
     get_certificate_by_id,
     delete_certificate,
     update_certificate_status,
     search_certificates
+)
+
+from models.upload_link import (
+    create_upload_link,
+    get_upload_link_by_token,
+    get_active_upload_link_by_token,
+    get_upload_links_by_project,
+    deactivate_upload_link
 )
 
 from services.ocr_service import (
@@ -39,8 +51,6 @@ from services.ocr_service import (
 
 from services.extract_service import extract_certificate_data
 from services.excel_service import create_certificates_excel
-
-import os
 
 
 app = Flask(__name__)
@@ -75,6 +85,7 @@ def allowed_file(filename):
 
 @app.route("/")
 def home():
+
     return jsonify({
         "message": "Akshara Nidhi Backend is running!"
     })
@@ -272,13 +283,386 @@ def delete_project_api(project_id):
 
 
 # ==============================
+# Create Sheet
+# ==============================
+
+@app.route(
+    "/api/projects/<int:project_id>/sheets",
+    methods=["POST"]
+)
+def create_sheet_api(project_id):
+
+    data = request.get_json()
+
+    if not data or not data.get("sheet_name"):
+        return jsonify({
+            "message": "Sheet name is required"
+        }), 400
+
+    sheet_name = data["sheet_name"].strip()
+
+    if not sheet_name:
+        return jsonify({
+            "message": "Sheet name cannot be empty"
+        }), 400
+
+    created_by = data.get("created_by", 1)
+
+    try:
+
+        sheet_id = create_sheet(
+            project_id,
+            sheet_name,
+            created_by
+        )
+
+        return jsonify({
+            "message": "Sheet created successfully",
+            "sheet_id": sheet_id,
+            "project_id": project_id,
+            "sheet_name": sheet_name
+        }), 201
+
+    except Exception as e:
+
+        if "Duplicate entry" in str(e):
+            return jsonify({
+                "message": "Sheet name already exists in this project"
+            }), 409
+
+        return jsonify({
+            "message": "Failed to create sheet",
+            "error": str(e)
+        }), 500
+
+
+# ==============================
+# Get Project Sheets
+# ==============================
+
+@app.route(
+    "/api/projects/<int:project_id>/sheets",
+    methods=["GET"]
+)
+def get_sheets_api(project_id):
+
+    sheets = get_sheets_by_project(project_id)
+
+    return jsonify({
+        "project_id": project_id,
+        "sheets": sheets
+    }), 200
+
+
+# ==============================
+# Get Single Sheet
+# ==============================
+
+@app.route(
+    "/api/sheets/<int:sheet_id>",
+    methods=["GET"]
+)
+def get_sheet_api(sheet_id):
+
+    sheet = get_sheet_by_id(sheet_id)
+
+    if not sheet:
+        return jsonify({
+            "message": "Sheet not found"
+        }), 404
+
+    return jsonify(sheet), 200
+
+
+# ==============================
+# Update Sheet
+# ==============================
+
+@app.route(
+    "/api/sheets/<int:sheet_id>",
+    methods=["PUT"]
+)
+def update_sheet_api(sheet_id):
+
+    data = request.get_json()
+
+    if not data or not data.get("sheet_name"):
+        return jsonify({
+            "message": "Sheet name is required"
+        }), 400
+
+    sheet_name = data["sheet_name"].strip()
+
+    if not sheet_name:
+        return jsonify({
+            "message": "Sheet name cannot be empty"
+        }), 400
+
+    try:
+
+        updated = update_sheet(
+            sheet_id,
+            sheet_name
+        )
+
+        if not updated:
+            return jsonify({
+                "message": "Sheet not found"
+            }), 404
+
+        return jsonify({
+            "message": "Sheet updated successfully",
+            "sheet_id": sheet_id,
+            "sheet_name": sheet_name
+        }), 200
+
+    except Exception as e:
+
+        if "Duplicate entry" in str(e):
+            return jsonify({
+                "message": "Sheet name already exists in this project"
+            }), 409
+
+        return jsonify({
+            "message": "Failed to update sheet",
+            "error": str(e)
+        }), 500
+
+
+# ==============================
+# Delete Sheet
+# ==============================
+
+@app.route(
+    "/api/sheets/<int:sheet_id>",
+    methods=["DELETE"]
+)
+def delete_sheet_api(sheet_id):
+
+    deleted = delete_sheet(sheet_id)
+
+    if not deleted:
+        return jsonify({
+            "message": "Sheet not found"
+        }), 404
+
+    return jsonify({
+        "message": "Sheet deleted successfully",
+        "sheet_id": sheet_id
+    }), 200
+
+
+# ==============================
+# Create Upload Link
+# ==============================
+
+@app.route(
+    "/api/projects/<int:project_id>/sheets/<int:sheet_id>/upload-links",
+    methods=["POST"]
+)
+def create_upload_link_api(project_id, sheet_id):
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({
+            "message": "Request body is required"
+        }), 400
+
+    created_by = data.get("created_by")
+    expires_at = data.get("expires_at")
+
+    if not created_by:
+        return jsonify({
+            "message": "created_by is required"
+        }), 400
+
+    try:
+        created_by = int(created_by)
+    except ValueError:
+        return jsonify({
+            "message": "created_by must be a valid integer"
+        }), 400
+
+    sheet = get_sheet_by_id(sheet_id)
+
+    if not sheet:
+        return jsonify({
+            "message": "Sheet not found"
+        }), 404
+
+    if sheet["project_id"] != project_id:
+        return jsonify({
+            "message": "Sheet does not belong to the specified project"
+        }), 400
+
+    token = secrets.token_urlsafe(32)
+
+    try:
+
+        link_id = create_upload_link(
+            project_id,
+            sheet_id,
+            token,
+            created_by,
+            expires_at
+        )
+
+    except Exception as e:
+
+        return jsonify({
+            "message": "Failed to create upload link",
+            "error": str(e)
+        }), 500
+
+    upload_url = (
+        f"{request.host_url.rstrip('/')}"
+        f"/upload/{token}"
+    )
+
+    return jsonify({
+        "message": "Upload link created successfully",
+        "link_id": link_id,
+        "project_id": project_id,
+        "sheet_id": sheet_id,
+        "token": token,
+        "upload_url": upload_url,
+        "expires_at": expires_at,
+        "is_active": True
+    }), 201
+
+
+# ==============================
+# Get Project Upload Links
+# ==============================
+
+@app.route(
+    "/api/projects/<int:project_id>/upload-links",
+    methods=["GET"]
+)
+def get_project_upload_links_api(project_id):
+
+    links = get_upload_links_by_project(
+        project_id
+    )
+
+    return jsonify({
+        "project_id": project_id,
+        "upload_links": links
+    }), 200
+
+
+# ==============================
+# Get Upload Link by Token
+# ==============================
+
+@app.route(
+    "/api/upload-links/<string:token>",
+    methods=["GET"]
+)
+def get_upload_link_api(token):
+
+    link = get_upload_link_by_token(token)
+
+    if not link:
+        return jsonify({
+            "message": "Upload link not found"
+        }), 404
+
+    return jsonify(link), 200
+
+
+# ==============================
+# Validate Active Upload Link
+# ==============================
+
+@app.route(
+    "/api/upload-links/<string:token>/validate",
+    methods=["GET"]
+)
+def validate_upload_link_api(token):
+
+    link = get_active_upload_link_by_token(token)
+
+    if not link:
+        return jsonify({
+            "valid": False,
+            "message": "Upload link is invalid, expired, or deactivated"
+        }), 404
+
+    return jsonify({
+        "valid": True,
+        "message": "Upload link is valid",
+        "link_id": link["id"],
+        "project_id": link["project_id"],
+        "sheet_id": link["sheet_id"],
+        "expires_at": link["expires_at"],
+        "is_active": link["is_active"]
+    }), 200
+
+
+# ==============================
+# Public Upload Link
+# ==============================
+
+@app.route(
+    "/upload/<string:token>",
+    methods=["GET"]
+)
+def public_upload_link(token):
+
+    link = get_active_upload_link_by_token(token)
+
+    if not link:
+        return jsonify({
+            "message": "This upload link is invalid, expired, or deactivated"
+        }), 404
+
+    return jsonify({
+        "message": "Upload link is valid",
+        "project_id": link["project_id"],
+        "sheet_id": link["sheet_id"],
+        "link_id": link["id"],
+        "expires_at": link["expires_at"]
+    }), 200
+
+
+# ==============================
+# Deactivate Upload Link
+# ==============================
+
+@app.route(
+    "/api/upload-links/<int:link_id>",
+    methods=["DELETE"]
+)
+def deactivate_upload_link_api(link_id):
+
+    updated = deactivate_upload_link(
+        link_id
+    )
+
+    if not updated:
+        return jsonify({
+            "message": "Upload link not found"
+        }), 404
+
+    return jsonify({
+        "message": "Upload link deactivated successfully",
+        "link_id": link_id,
+        "is_active": False
+    }), 200
+
+
+# ==============================
 # Upload Certificate
 # ==============================
 
-@app.route("/api/certificates/upload", methods=["POST"])
+@app.route(
+    "/api/certificates/upload",
+    methods=["POST"]
+)
 def upload_certificate():
 
-    # Check file
     if "file" not in request.files:
         return jsonify({
             "message": "Certificate file is required"
@@ -286,52 +670,107 @@ def upload_certificate():
 
     file = request.files["file"]
 
-    # Check filename
     if file.filename == "":
         return jsonify({
             "message": "No file selected"
         }), 400
 
-    # Check extension
     if not allowed_file(file.filename):
         return jsonify({
             "message": "File type not allowed"
         }), 400
 
-    # Get form data
     project_id = request.form.get("project_id")
+    sheet_id = request.form.get("sheet_id")
+    upload_link_id = request.form.get("upload_link_id")
+    upload_token = request.form.get("upload_token")
     uploaded_by = request.form.get("uploaded_by")
     certificate_type = request.form.get("certificate_type")
 
-    # Validate required fields
-    if not project_id or not uploaded_by:
+    # For link-based uploads, token is required.
+    if upload_token:
+
+        link = get_active_upload_link_by_token(
+            upload_token
+        )
+
+        if not link:
+            return jsonify({
+                "message": "Upload link is invalid, expired, or deactivated"
+            }), 403
+
+        project_id = link["project_id"]
+        sheet_id = link["sheet_id"]
+        upload_link_id = link["id"]
+
+    else:
+
+        if not project_id or not sheet_id:
+            return jsonify({
+                "message": "project_id and sheet_id are required"
+            }), 400
+
+        try:
+
+            project_id = int(project_id)
+            sheet_id = int(sheet_id)
+
+        except ValueError:
+
+            return jsonify({
+                "message": "project_id and sheet_id must be valid integers"
+            }), 400
+
+        if upload_link_id:
+            try:
+                upload_link_id = int(upload_link_id)
+            except ValueError:
+                return jsonify({
+                    "message": "upload_link_id must be a valid integer"
+                }), 400
+
+    if not uploaded_by:
         return jsonify({
-            "message": "project_id and uploaded_by are required"
+            "message": "uploaded_by is required"
         }), 400
 
-    # Secure filename
+    try:
+
+        uploaded_by = int(uploaded_by)
+
+    except ValueError:
+
+        return jsonify({
+            "message": "uploaded_by must be a valid integer"
+        }), 400
+
+    sheet = get_sheet_by_id(sheet_id)
+
+    if not sheet:
+        return jsonify({
+            "message": "Sheet not found"
+        }), 404
+
+    if sheet["project_id"] != project_id:
+        return jsonify({
+            "message": "Sheet does not belong to the specified project"
+        }), 400
+
     filename = secure_filename(file.filename)
 
-    # Actual file path
     file_path = os.path.join(
         app.config["UPLOAD_FOLDER"],
         filename
     )
 
-    # Database path
     db_file_path = os.path.join(
         "uploads",
         filename
     )
 
-    # Save uploaded file
     file.save(file_path)
 
     try:
-
-        # ==============================
-        # OCR
-        # ==============================
 
         if filename.lower().endswith(".pdf"):
 
@@ -345,20 +784,14 @@ def upload_certificate():
                 file_path
             )
 
-        # ==============================
-        # Extract Certificate Data
-        # ==============================
-
         extracted_data = extract_certificate_data(
             extracted_text
         )
 
-        # ==============================
-        # Save Certificate + Extracted Data
-        # ==============================
-
         certificate_id = create_certificate(
             project_id,
+            sheet_id,
+            upload_link_id,
             filename,
             db_file_path,
             certificate_type,
@@ -380,6 +813,9 @@ def upload_certificate():
     return jsonify({
         "message": "Certificate uploaded and processed successfully",
         "certificate_id": certificate_id,
+        "project_id": project_id,
+        "sheet_id": sheet_id,
+        "upload_link_id": upload_link_id,
         "file_name": filename,
         "file_path": db_file_path,
         "extracted_data": extracted_data
@@ -401,6 +837,35 @@ def get_project_certificates_api(project_id):
     )
 
     return jsonify({
+        "project_id": project_id,
+        "certificates": certificates
+    }), 200
+
+
+# ==============================
+# Get Sheet Certificates
+# ==============================
+
+@app.route(
+    "/api/sheets/<int:sheet_id>/certificates",
+    methods=["GET"]
+)
+def get_sheet_certificates_api(sheet_id):
+
+    sheet = get_sheet_by_id(sheet_id)
+
+    if not sheet:
+        return jsonify({
+            "message": "Sheet not found"
+        }), 404
+
+    certificates = get_certificates_by_sheet(
+        sheet_id
+    )
+
+    return jsonify({
+        "sheet_id": sheet_id,
+        "project_id": sheet["project_id"],
         "certificates": certificates
     }), 200
 
@@ -428,13 +893,18 @@ def get_certificate_api(certificate_id):
 
 
 # ==============================
-# Run Application
+# Delete Certificate
 # ==============================
 
-@app.route("/api/certificates/<int:certificate_id>", methods=["DELETE"])
+@app.route(
+    "/api/certificates/<int:certificate_id>",
+    methods=["DELETE"]
+)
 def delete_certificate_api(certificate_id):
 
-    deleted = delete_certificate(certificate_id)
+    deleted = delete_certificate(
+        certificate_id
+    )
 
     if not deleted:
         return jsonify({
@@ -446,6 +916,10 @@ def delete_certificate_api(certificate_id):
     }), 200
 
 
+# ==============================
+# Update Certificate Processing Status
+# ==============================
+
 @app.route(
     "/api/certificates/<int:certificate_id>/status",
     methods=["PUT"]
@@ -453,6 +927,11 @@ def delete_certificate_api(certificate_id):
 def update_certificate_status_api(certificate_id):
 
     data = request.get_json()
+
+    if not data:
+        return jsonify({
+            "message": "Request body is required"
+        }), 400
 
     processing_status = data.get("processing_status")
     processing_error = data.get("processing_error")
@@ -486,22 +965,39 @@ def update_certificate_status_api(certificate_id):
         "processing_status": processing_status
     }), 200
 
-@app.route("/api/certificates/search", methods=["GET"])
+
+# ==============================
+# Search Certificates
+# ==============================
+
+@app.route(
+    "/api/certificates/search",
+    methods=["GET"]
+)
 def search_certificates_api():
 
-    search_term = request.args.get("q", "").strip()
+    search_term = request.args.get(
+        "q",
+        ""
+    ).strip()
 
     if not search_term:
         return jsonify({
             "message": "Search term is required"
         }), 400
 
-    certificates = search_certificates(search_term)
+    certificates = search_certificates(
+        search_term
+    )
 
     return jsonify({
         "certificates": certificates
     }), 200
 
+
+# ==============================
+# Export Project Certificates
+# ==============================
 
 @app.route(
     "/api/projects/<int:project_id>/certificates/export",
@@ -509,7 +1005,9 @@ def search_certificates_api():
 )
 def export_project_certificates_api(project_id):
 
-    certificates = get_certificates_by_project(project_id)
+    certificates = get_certificates_by_project(
+        project_id
+    )
 
     if not certificates:
         return jsonify({
@@ -521,7 +1019,10 @@ def export_project_certificates_api(project_id):
         "exports"
     )
 
-    os.makedirs(export_folder, exist_ok=True)
+    os.makedirs(
+        export_folder,
+        exist_ok=True
+    )
 
     output_path = os.path.join(
         export_folder,
@@ -544,75 +1045,16 @@ def export_project_certificates_api(project_id):
     }), 200
 
 
-@app.route("/api/projects/<int:project_id>/sheets", methods=["POST"])
-def create_sheet_api(project_id):
-    data = request.get_json()
+# ==============================
+# Export Sheet Certificates
+# ==============================
 
-    if not data or not data.get("sheet_name"):
-        return jsonify({
-            "message": "Sheet name is required"
-        }), 400
+@app.route(
+    "/api/sheets/<int:sheet_id>/certificates/export",
+    methods=["GET"]
+)
+def export_sheet_certificates_api(sheet_id):
 
-    sheet_name = data["sheet_name"].strip()
-
-    if not sheet_name:
-        return jsonify({
-            "message": "Sheet name cannot be empty"
-        }), 400
-
-    created_by = data.get("created_by", 1)
-
-    try:
-        sheet_id = create_sheet(
-            project_id,
-            sheet_name,
-            created_by
-        )
-
-        return jsonify({
-            "message": "Sheet created successfully",
-            "sheet_id": sheet_id,
-            "project_id": project_id,
-            "sheet_name": sheet_name
-        }), 201
-
-    except Exception as e:
-        if "Duplicate entry" in str(e):
-            return jsonify({
-                "message": "Sheet name already exists in this project"
-            }), 409
-
-        return jsonify({
-            "message": "Failed to create sheet",
-            "error": str(e)
-        }), 500
-
-
-@app.route("/api/projects/<int:project_id>/sheets", methods=["GET"])
-def get_sheets_api(project_id):
-    sheets = get_sheets_by_project(project_id)
-
-    return jsonify({
-        "project_id": project_id,
-        "sheets": sheets
-    }), 200
-
-@app.route("/api/sheets/<int:sheet_id>", methods=["DELETE"])
-def delete_sheet_api(sheet_id):
-    deleted = delete_sheet(sheet_id)
-
-    if not deleted:
-        return jsonify({
-            "message": "Sheet not found"
-        }), 404
-
-    return jsonify({
-        "message": "Sheet deleted successfully",
-        "sheet_id": sheet_id
-    }), 200
-
-@app.route("/api/sheets/<int:sheet_id>", methods=["GET"])
-def get_sheet_api(sheet_id):
     sheet = get_sheet_by_id(sheet_id)
 
     if not sheet:
@@ -620,48 +1062,49 @@ def get_sheet_api(sheet_id):
             "message": "Sheet not found"
         }), 404
 
-    return jsonify(sheet), 200
+    certificates = get_certificates_by_sheet(
+        sheet_id
+    )
 
-@app.route("/api/sheets/<int:sheet_id>", methods=["PUT"])
-def update_sheet_api(sheet_id):
-    data = request.get_json()
-
-    if not data or not data.get("sheet_name"):
+    if not certificates:
         return jsonify({
-            "message": "Sheet name is required"
-        }), 400
+            "message": "No certificates found for this sheet"
+        }), 404
 
-    sheet_name = data["sheet_name"].strip()
+    export_folder = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        "exports"
+    )
 
-    if not sheet_name:
-        return jsonify({
-            "message": "Sheet name cannot be empty"
-        }), 400
+    os.makedirs(
+        export_folder,
+        exist_ok=True
+    )
 
-    try:
-        updated = update_sheet(sheet_id, sheet_name)
+    output_path = os.path.join(
+        export_folder,
+        f"sheet_{sheet_id}_certificates.xlsx"
+    )
 
-        if not updated:
-            return jsonify({
-                "message": "Sheet not found"
-            }), 404
+    create_certificates_excel(
+        certificates,
+        output_path
+    )
 
-        return jsonify({
-            "message": "Sheet updated successfully",
-            "sheet_id": sheet_id,
-            "sheet_name": sheet_name
-        }), 200
+    return jsonify({
+        "message": "Sheet certificates exported successfully",
+        "file_name": f"sheet_{sheet_id}_certificates.xlsx",
+        "file_path": os.path.join(
+            "uploads",
+            "exports",
+            f"sheet_{sheet_id}_certificates.xlsx"
+        )
+    }), 200
 
-    except Exception as e:
-        if "Duplicate entry" in str(e):
-            return jsonify({
-                "message": "Sheet name already exists in this project"
-            }), 409
 
-        return jsonify({
-            "message": "Failed to update sheet",
-            "error": str(e)
-        }), 500
+# ==============================
+# Run Application
+# ==============================
 
 if __name__ == "__main__":
     app.run(debug=True)
