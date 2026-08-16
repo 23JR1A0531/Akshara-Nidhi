@@ -30,6 +30,7 @@ from models.certificate import (
     create_certificate,
     get_certificates_by_project,
     get_certificates_by_sheet,
+    get_certificates_by_upload_link,
     get_certificate_by_id,
     delete_certificate,
     update_certificate_status,
@@ -866,6 +867,26 @@ def get_sheet_certificates_api(sheet_id):
     return jsonify({
         "sheet_id": sheet_id,
         "project_id": sheet["project_id"],
+        "certificates": certificates
+    }), 200
+
+
+# ==============================
+# Get Upload Link Certificates
+# ==============================
+
+@app.route(
+    "/api/upload-links/<int:link_id>/certificates",
+    methods=["GET"]
+)
+def get_upload_link_certificates_api(link_id):
+
+    certificates = get_certificates_by_upload_link(
+        link_id
+    )
+
+    return jsonify({
+        "link_id": link_id,
         "certificates": certificates
     }), 200
 
