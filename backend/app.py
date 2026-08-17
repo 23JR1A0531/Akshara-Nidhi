@@ -1,3 +1,4 @@
+from auth import generate_token, token_required, admin_required
 from flask import Flask, jsonify, request
 from werkzeug.utils import secure_filename
 
@@ -175,17 +176,19 @@ def login():
 # ==============================
 
 @app.route("/api/projects", methods=["POST"])
+@token_required
+@admin_required
 def create_project_api():
 
     data = request.get_json()
 
     project_name = data.get("project_name")
     description = data.get("description")
-    created_by = data.get("created_by")
+    created_by = request.user["user_id"]
 
-    if not project_name or not created_by:
+    if not project_name:
         return jsonify({
-            "message": "Project name and created_by are required"
+            "message": "Project name is required"
         }), 400
 
     project_id = create_project(
@@ -236,6 +239,8 @@ def get_project_api(project_id):
 # ==============================
 
 @app.route("/api/projects/<int:project_id>", methods=["PUT"])
+@token_required
+@admin_required
 def update_project_api(project_id):
 
     data = request.get_json()
@@ -269,6 +274,8 @@ def update_project_api(project_id):
 # ==============================
 
 @app.route("/api/projects/<int:project_id>", methods=["DELETE"])
+@token_required
+@admin_required
 def delete_project_api(project_id):
 
     deleted = delete_project(project_id)
@@ -291,6 +298,8 @@ def delete_project_api(project_id):
     "/api/projects/<int:project_id>/sheets",
     methods=["POST"]
 )
+@token_required
+@admin_required
 def create_sheet_api(project_id):
 
     data = request.get_json()
@@ -383,6 +392,8 @@ def get_sheet_api(sheet_id):
     "/api/sheets/<int:sheet_id>",
     methods=["PUT"]
 )
+@token_required
+@admin_required
 def update_sheet_api(sheet_id):
 
     data = request.get_json()
@@ -438,6 +449,8 @@ def update_sheet_api(sheet_id):
     "/api/sheets/<int:sheet_id>",
     methods=["DELETE"]
 )
+@token_required
+@admin_required
 def delete_sheet_api(sheet_id):
 
     deleted = delete_sheet(sheet_id)
@@ -461,6 +474,8 @@ def delete_sheet_api(sheet_id):
     "/api/projects/<int:project_id>/sheets/<int:sheet_id>/upload-links",
     methods=["POST"]
 )
+@token_required
+@admin_required
 def create_upload_link_api(project_id, sheet_id):
 
     data = request.get_json()
@@ -636,6 +651,8 @@ def public_upload_link(token):
     "/api/upload-links/<int:link_id>",
     methods=["DELETE"]
 )
+@token_required
+@admin_required
 def deactivate_upload_link_api(link_id):
 
     updated = deactivate_upload_link(
@@ -921,6 +938,8 @@ def get_certificate_api(certificate_id):
     "/api/certificates/<int:certificate_id>",
     methods=["DELETE"]
 )
+@token_required
+@admin_required
 def delete_certificate_api(certificate_id):
 
     deleted = delete_certificate(
@@ -945,6 +964,8 @@ def delete_certificate_api(certificate_id):
     "/api/certificates/<int:certificate_id>/status",
     methods=["PUT"]
 )
+@token_required
+@admin_required
 def update_certificate_status_api(certificate_id):
 
     data = request.get_json()

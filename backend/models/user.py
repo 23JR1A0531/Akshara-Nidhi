@@ -2,7 +2,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from db import get_db_connection
 
 
-def create_user(name, email, password, role="admin"):
+def create_user(name, email, password, role="user"):
     password_hash = generate_password_hash(password)
 
     connection = get_db_connection()
