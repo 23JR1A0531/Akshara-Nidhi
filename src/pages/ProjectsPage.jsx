@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import "./ProjectsPage.css";
+import "../ProjectsPage.css";
 
 const STORAGE_KEY = "akshara_nidhi_projects";
 
@@ -28,45 +28,6 @@ const createProject = (name, sheets = [], status = "Active") => {
   };
 };
 
-const DEMO_PROJECTS = [
-  {
-    id: "demo-first-year",
-    name: "First Year Student Programs",
-    description: "Certificate records for first year students",
-    status: "Active",
-    createdISO: "2026-08-08T09:00:00.000Z",
-    updatedAt: "08 Aug 2026",
-    sheets: [
-      { id: "aws-workshop", name: "AWS Workshop", certificates: 25, processed: 23, duplicates: 1, pending: 1, status: "Active", updatedAt: "08 Aug 2026" },
-      { id: "python-workshop", name: "Python Workshop", certificates: 30, processed: 30, duplicates: 0, pending: 0, status: "Active", updatedAt: "08 Aug 2026" },
-      { id: "cloud-training", name: "Cloud Computing Training", certificates: 41, processed: 38, duplicates: 1, pending: 2, status: "Active", updatedAt: "07 Aug 2026" },
-      { id: "technical-workshop", name: "Technical Workshop", certificates: 30, processed: 29, duplicates: 0, pending: 1, status: "Active", updatedAt: "07 Aug 2026" },
-    ],
-  },
-  {
-    id: "demo-faculty",
-    name: "Faculty Development Program",
-    description: "Certificate records for faculty training and development",
-    status: "Active",
-    createdISO: "2026-08-06T09:00:00.000Z",
-    updatedAt: "06 Aug 2026",
-    sheets: [
-      { id: "ai-fdp", name: "AI & Machine Learning FDP", certificates: 36, processed: 34, duplicates: 1, pending: 1, status: "Active", updatedAt: "06 Aug 2026" },
-      { id: "cloud-fdp", name: "Cloud Computing FDP", certificates: 28, processed: 28, duplicates: 0, pending: 0, status: "Active", updatedAt: "05 Aug 2026" },
-    ],
-  },
-  {
-    id: "demo-internship",
-    name: "Summer Internship 2026",
-    description: "Internship completion certificate records",
-    status: "In Progress",
-    createdISO: "2026-08-02T09:00:00.000Z",
-    updatedAt: "05 Aug 2026",
-    sheets: [
-      { id: "internship-completion", name: "Internship Completion", certificates: 22, processed: 19, duplicates: 1, pending: 2, status: "Active", updatedAt: "05 Aug 2026" },
-    ],
-  },
-];
 
 const handleNavigation = (label) => {
   if (label === "Dashboard") {
@@ -88,18 +49,18 @@ function readStoredProjects() {
     const saved = localStorage.getItem(STORAGE_KEY);
 
     if (!saved) {
-      return DEMO_PROJECTS;
+      return [];
     }
 
     const parsed = JSON.parse(saved);
 
     if (!Array.isArray(parsed)) {
-      return DEMO_PROJECTS;
+      return [];
     }
 
     return parsed.map(normalizeProject);
   } catch {
-    return DEMO_PROJECTS;
+    return [];
   }
 }
 
@@ -247,8 +208,9 @@ function ProjectsPage() {
   };
 
   const navigateToUpload = () => {
-    // Keep this simple so it can be replaced by the project's existing router later.
-    window.location.assign("/upload-certificates");
+    window.location.assign(
+      `/upload-certificates?projectId=${selectedProject.id}&sheetId=${selectedSheet.id}`
+    );
   };
 
   const openCreateProject = () => {
@@ -283,7 +245,7 @@ function ProjectsPage() {
     );
 
     if (duplicateProject) {
-      setFormError("A project with this name already exists. Please choose a different name.");
+      setFormError("Project name already exists.");
       return;
     }
 
@@ -332,7 +294,7 @@ function ProjectsPage() {
 
     if (duplicateSheet) {
       setFormError(
-        "A sheet with this name already exists in this project. Please choose a different name."
+        "Sheet name already exists."
       );
       return;
     }

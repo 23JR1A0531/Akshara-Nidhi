@@ -10,169 +10,15 @@ import {
   Search,
   Bell,
   ChevronDown,
-  LayoutDashboard,
-  ClipboardList,
-  BarChart3,
-  Settings,
-  LogOut,
-  Database,
   ArrowRight,
   FileCheck2,
 } from "lucide-react";
 
-import "./DashboardPage.css";
-
-/* =====================================================
-   SIDEBAR
-===================================================== */
-function Sidebar() {
-
-  const handleNavigation = (page) => {
-    if (page === "projects") {
-      window.location.href = "/projects";
-      return;
-    }
-
-    console.log(`Navigate to: ${page}`);
-  };
-
-  const handleLogout = () => {
-    console.log("Logout action triggered");
-  };
-
-  return (
-    <aside className="sidebar">
-
-      {/* BRAND */}
-
-      <div className="brand">
-
-        <div className="brand-icon">
-          <Database size={22} />
-        </div>
-
-        <div className="brand-text">
-          <h2>Akshara Nidhi</h2>
-          <span>Certificate Intelligence</span>
-        </div>
-
-      </div>
-
-
-      <div className="menu-label">
-        ADMIN PANEL
-      </div>
-
-
-      {/* NAVIGATION */}
-
-      <nav className="sidebar-menu">
-
-        <button
-          className="menu-item active"
-          onClick={() => handleNavigation("dashboard")}
-        >
-          <LayoutDashboard size={19} />
-          <span>Dashboard</span>
-        </button>
-
-
-        <button
-          className="menu-item"
-          onClick={() => handleNavigation("projects")}
-        >
-          <FolderKanban size={19} />
-          <span>Projects</span>
-        </button>
-
-
-        <button
-          className="menu-item"
-          onClick={() => handleNavigation("upload")}
-        >
-          <Upload size={19} />
-          <span>Upload Certificates</span>
-        </button>
-
-
-        <button
-          className="menu-item"
-          onClick={() => handleNavigation("records")}
-        >
-          <ClipboardList size={19} />
-          <span>Certificate Records</span>
-        </button>
-
-
-        <button
-          className="menu-item"
-          onClick={() => handleNavigation("reports")}
-        >
-          <BarChart3 size={19} />
-          <span>Reports</span>
-        </button>
-
-
-        <button
-          className="menu-item"
-          onClick={() => handleNavigation("settings")}
-        >
-          <Settings size={19} />
-          <span>Settings</span>
-        </button>
-
-      </nav>
-
-
-      {/* SIDEBAR BOTTOM */}
-
-      <div className="sidebar-bottom">
-
-        <div className="security-box">
-
-          <div className="security-icon">
-            <CheckCircle2 size={18} />
-          </div>
-
-          <div>
-
-            <strong>
-              AI Extraction Ready
-            </strong>
-
-            <p>
-              Certificates will be processed
-              automatically after upload.
-            </p>
-
-          </div>
-
-        </div>
-
-
-        <button
-          className="menu-item logout"
-          onClick={handleLogout}
-        >
-          <LogOut size={19} />
-          <span>Logout</span>
-        </button>
-
-      </div>
-
-    </aside>
-  );
-}
-
-
-/* =====================================================
-   TOPBAR
-===================================================== */
+import Sidebar from "../components/Sidebar";
+import "../DashboardPage.css";
 
 function Topbar() {
-
   return (
-
     <header className="topbar">
 
       <div className="welcome-area">
@@ -192,13 +38,9 @@ function Topbar() {
 
       </div>
 
-
       <div className="topbar-actions">
 
-        {/* SEARCH */}
-
         <div className="search-box">
-
           <Search size={18} />
 
           <input
@@ -209,49 +51,30 @@ function Topbar() {
           <span className="shortcut">
             Ctrl K
           </span>
-
         </div>
-
-
-        {/* NOTIFICATION */}
 
         <button
           className="notification"
-          aria-label="Notifications"
+          type="button"
         >
-
           <Bell size={20} />
-
           <span className="notification-dot"></span>
-
         </button>
-
-
-        {/* PROFILE */}
 
         <button
           className="profile"
-          aria-label="Admin profile"
+          type="button"
         >
-
           <div className="avatar">
             A
           </div>
 
           <div className="profile-info">
-
-            <strong>
-              Admin
-            </strong>
-
-            <span>
-              Administrator
-            </span>
-
+            <strong>Admin</strong>
+            <span>Administrator</span>
           </div>
 
           <ChevronDown size={17} />
-
         </button>
 
       </div>
@@ -260,37 +83,25 @@ function Topbar() {
   );
 }
 
-
-/* =====================================================
-   STAT CARD
-===================================================== */
-
 function StatCard({
   title,
   value,
   icon,
   description,
-  type
+  type,
 }) {
-
   return (
-
     <div className="stat-card">
 
       <div className={`stat-icon ${type}`}>
         {icon}
       </div>
 
-
       <div className="stat-content">
 
-        <p>
-          {title}
-        </p>
+        <p>{title}</p>
 
-        <h2>
-          {value}
-        </h2>
+        <h2>{value}</h2>
 
         <span className="stat-description">
           {description}
@@ -299,93 +110,52 @@ function StatCard({
       </div>
 
     </div>
-
   );
 }
 
-
-/* =====================================================
-   QUICK ACTIONS
-===================================================== */
-
 function QuickActions() {
-
   const actions = [
-
     {
       title: "Upload Certificate",
       description: "Upload a single certificate",
       icon: Upload,
       type: "primary",
-      action: "upload",
+      path: "/upload-certificates",
     },
-
     {
       title: "Bulk Upload",
       description: "Upload multiple certificates",
       icon: Files,
       type: "blue",
-      action: "bulk-upload",
+      path: "/upload-certificates",
     },
-
     {
       title: "Create Project",
       description: "Create a new project",
       icon: Plus,
       type: "gold",
-      action: "create-project",
+      path: "/projects",
     },
-
     {
       title: "View Certificates",
       description: "Browse certificate records",
       icon: FileText,
       type: "white",
-      action: "records",
+      path: "/certificate-records",
     },
-
     {
       title: "Download Excel",
       description: "Export certificate data",
       icon: Download,
       type: "white",
-      action: "excel",
+      path: "/certificate-records",
     },
-
   ];
 
-
-  const handleAction = (action) => {
-
-    console.log(`Quick action selected: ${action}`);
-
-    /*
-      Future navigation:
-
-      upload
-        -> /upload
-
-      bulk-upload
-        -> /upload?mode=bulk
-
-      create-project
-        -> /projects/create
-
-      records
-        -> /certificates
-
-      excel
-        -> generate and download Excel
-    */
-  };
-
-
   return (
-
     <section className="dashboard-card quick-actions-card">
 
       <div className="quick-header">
-
         <div>
 
           <div className="section-title-row">
@@ -400,34 +170,31 @@ function QuickActions() {
 
           </div>
 
-
           <p>
             Start common certificate and project operations
           </p>
 
         </div>
-
       </div>
-
 
       <div className="quick-grid">
 
-        {actions.map((action, index) => {
-
+        {actions.map((action) => {
           const Icon = action.icon;
 
           return (
-
             <button
-              key={index}
+              key={action.title}
               className={`quick-action ${action.type}`}
-              onClick={() => handleAction(action.action)}
+              type="button"
+              onClick={() =>
+                (window.location.href = action.path)
+              }
             >
 
               <div className="quick-icon">
                 <Icon size={21} />
               </div>
-
 
               <div className="quick-content">
 
@@ -441,83 +208,36 @@ function QuickActions() {
 
               </div>
 
-
               <ArrowRight
                 size={16}
                 className="quick-arrow"
               />
 
             </button>
-
           );
-
         })}
 
       </div>
 
     </section>
-
   );
 }
 
-
-/* =====================================================
-   DASHBOARD
-===================================================== */
-
-export default function Dashboard() {
-
-  /*
-    CURRENTLY ZERO STATE
-
-    These values are intentionally 0.
-
-    Later they can come from:
-      API
-      Database
-      Backend
-      Authentication context
-      Project service
-      Certificate service
-  */
-
-  const totalProjects = 0;
-
-  const totalCertificates = 0;
-
-  const certificatesProcessed = 0;
-
-  const pendingFailed = 0;
-
-
+export default function DashboardPage() {
   return (
-
     <div className="dashboard-layout">
-
-      {/* SIDEBAR */}
 
       <Sidebar />
 
-
-      {/* MAIN */}
-
       <main className="main-content">
-
-        {/* TOPBAR */}
 
         <Topbar />
 
-
         <div className="dashboard-content">
-
-          {/* =================================================
-              DASHBOARD SUMMARY
-          ================================================= */}
 
           <section className="dashboard-summary">
 
             <div className="page-heading">
-
               <div>
 
                 <p className="page-label">
@@ -534,44 +254,37 @@ export default function Dashboard() {
                 </p>
 
               </div>
-
             </div>
-
-
-            {/* STATISTICS */}
 
             <div className="stats-grid">
 
               <StatCard
                 title="Total Projects"
-                value={totalProjects}
+                value={0}
                 icon={<FolderKanban size={21} />}
                 description="Projects created"
                 type="blue"
               />
 
-
               <StatCard
                 title="Total Certificates"
-                value={totalCertificates}
+                value={0}
                 icon={<FileText size={21} />}
                 description="Certificates uploaded"
                 type="gold"
               />
 
-
               <StatCard
                 title="Certificates Processed"
-                value={certificatesProcessed}
+                value={0}
                 icon={<CheckCircle2 size={21} />}
                 description="Successfully processed"
                 type="green"
               />
 
-
               <StatCard
                 title="Pending / Failed"
-                value={pendingFailed}
+                value={0}
                 icon={<AlertTriangle size={21} />}
                 description="Requires attention"
                 type="orange"
@@ -581,17 +294,7 @@ export default function Dashboard() {
 
           </section>
 
-
-          {/* =================================================
-              QUICK ACTIONS
-          ================================================= */}
-
           <QuickActions />
-
-
-          {/* =================================================
-              SIMPLE INFORMATION MESSAGE
-          ================================================= */}
 
           <section className="dashboard-info">
 
@@ -614,11 +317,8 @@ export default function Dashboard() {
             </div>
 
             <div className="info-status">
-
               <span className="status-dot"></span>
-
               Ready for uploads
-
             </div>
 
           </section>
