@@ -129,7 +129,6 @@ def register():
         "user_id": user_id
     }), 201
 
-
 # ==============================
 # Login
 # ==============================
@@ -138,6 +137,11 @@ def register():
 def login():
 
     data = request.get_json()
+
+    if not data:
+        return jsonify({
+            "message": "Request body is required"
+        }), 400
 
     email = data.get("email")
     password = data.get("password")
@@ -162,16 +166,19 @@ def login():
             "message": "Invalid email or password"
         }), 401
 
+    token = generate_token(
+        user["id"],
+        user["role"]
+    )
+
     return jsonify({
         "message": "Login successful",
+        "token": token,
         "user_id": user["id"],
         "name": user["name"],
         "email": user["email"],
         "role": user["role"]
-    }), 200
-
-
-# ==============================
+    }), 200# ==============================
 # Create Project
 # ==============================
 
