@@ -1,3 +1,4 @@
+import React from "react";
 import {
   FolderKanban,
   FileText,
@@ -15,7 +16,29 @@ import {
 } from "lucide-react";
 
 import Sidebar from "../components/Sidebar";
-import "./DashboardPage.css";
+import "../DashboardPage.css";
+
+const STORAGE_KEY = "akshara_nidhi_projects";
+
+function readProjects() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (!saved) return [];
+
+    const parsed = JSON.parse(saved);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed;
+  } catch {
+    return [];
+  }
+}
+
+/* =========================================================
+   TOPBAR
+========================================================= */
 
 function Topbar() {
   return (
@@ -77,6 +100,10 @@ function Topbar() {
   );
 }
 
+/* =========================================================
+   STAT CARD
+========================================================= */
+
 function StatCard({
   title,
   value,
@@ -102,6 +129,10 @@ function StatCard({
     </div>
   );
 }
+
+/* =========================================================
+   QUICK ACTIONS
+========================================================= */
 
 function QuickActions() {
   const actions = [
@@ -171,9 +202,9 @@ function QuickActions() {
               key={action.title}
               className={`quick-action ${action.type}`}
               type="button"
-              onClick={() =>
-                (window.location.href = action.path)
-              }
+              onClick={() => {
+                window.location.href = action.path;
+              }}
             >
               <div className="quick-icon">
                 <Icon size={21} />
@@ -201,18 +232,81 @@ function QuickActions() {
   );
 }
 
+/* =========================================================
+   DASHBOARD
+========================================================= */
+
 export default function DashboardPage() {
+  const [projects, setProjects] = React.useState(
+    readProjects
+  );
+
+  /* -------------------------------------------------------
+     Refresh project count when localStorage changes
+  ------------------------------------------------------- */
+
+  React.useEffect(() => {
+    const refreshProjects = () => {
+      setProjects(readProjects());
+    };
+
+    window.addEventListener(
+      "storage",
+      refreshProjects
+    );
+
+    return () => {
+      window.removeEventListener(
+        "storage",
+        refreshProjects
+      );
+    };
+  }, []);
+
+  /* -------------------------------------------------------
+     PROJECT STATISTIC
+     
+     Project count can safely come from the frontend
+     project workspace.
+
+     Certificate processing statistics are NOT calculated
+     here because the backend has no dashboard-stats API
+     and we must not create fake statistics.
+  ------------------------------------------------------- */
+
+  const totalProjects = projects.length;
+
+  /*
+    Backend integration will later provide:
+    - Total Certificates
+    - Certificates Processed
+    - Pending / Failed
+  */
+
+  const totalCertificates = "—";
+  const totalProcessed = "—";
+  const pendingOrFailed = "—";
+
   return (
     <div className="dashboard-layout">
+
       <Sidebar />
 
       <main className="main-content">
+
         <Topbar />
 
         <div className="dashboard-content">
+
+          {/* =================================================
+              SUMMARY
+          ================================================= */}
+
           <section className="dashboard-summary">
+
             <div className="page-heading">
               <div>
+
                 <p className="page-label">
                   OVERVIEW
                 </p>
@@ -225,13 +319,15 @@ export default function DashboardPage() {
                   A clear overview of your certificate
                   management workspace.
                 </p>
+
               </div>
             </div>
 
             <div className="stats-grid">
+
               <StatCard
                 title="Total Projects"
-                value={0}
+                value={totalProjects}
                 icon={<FolderKanban size={21} />}
                 description="Projects created"
                 type="blue"
@@ -239,38 +335,50 @@ export default function DashboardPage() {
 
               <StatCard
                 title="Total Certificates"
-                value={0}
+                value={totalCertificates}
                 icon={<FileText size={21} />}
-                description="Certificates uploaded"
+                description="Available after backend integration"
                 type="gold"
               />
 
               <StatCard
                 title="Certificates Processed"
-                value={0}
+                value={totalProcessed}
                 icon={<CheckCircle2 size={21} />}
-                description="Successfully processed"
+                description="Available after backend integration"
                 type="green"
               />
 
               <StatCard
                 title="Pending / Failed"
-                value={0}
+                value={pendingOrFailed}
                 icon={<AlertTriangle size={21} />}
-                description="Requires attention"
+                description="Available after backend integration"
                 type="orange"
               />
+
             </div>
+
           </section>
+
+          {/* =================================================
+              QUICK ACTIONS
+          ================================================= */}
 
           <QuickActions />
 
+          {/* =================================================
+              WORKSPACE INFO
+          ================================================= */}
+
           <section className="dashboard-info">
+
             <div className="info-icon">
               <FileCheck2 size={21} />
             </div>
 
             <div className="info-content">
+
               <h3>
                 Your certificate workspace
               </h3>
@@ -280,15 +388,20 @@ export default function DashboardPage() {
                 let Akshara Nidhi extract the relevant
                 certificate information using AI.
               </p>
+
             </div>
 
             <div className="info-status">
               <span className="status-dot"></span>
               Ready for uploads
             </div>
+
           </section>
+
         </div>
+
       </main>
+
     </div>
   );
 }

@@ -1,0 +1,314 @@
+.reports-page-layout {
+  width: 100%;
+  min-height: 100vh;
+
+  display: flex;
+  align-items: stretch;
+
+  background: #f5f8fc;
+  color: #172033;
+}
+
+.reports-page-layout > .sidebar {
+  flex: 0 0 265px;
+}
+
+.reports-main {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+
+  overflow-x: hidden;
+}
+
+.reports-content {
+  width: 100%;
+  min-width: 0;
+
+  padding: 38px 46px 60px;
+}
+
+
+/* =========================
+   HEADER
+========================= */
+
+.reports-header {
+  margin-bottom: 28px;
+}
+
+.reports-eyebrow {
+  display: block;
+
+  color: #ad822d;
+
+  font-size: 11px;
+  font-weight: 800;
+
+  letter-spacing: 0.16em;
+}
+
+.reports-header h1 {
+  margin: 8px 0;
+
+  color: #102b56;
+
+  font-size: 42px;
+  font-weight: 700;
+
+  line-height: 1.15;
+
+  letter-spacing: -0.035em;
+}
+
+.reports-header p {
+  margin: 0;
+
+  color: #718097;
+
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+
+/* =========================
+   REPORT PANEL
+========================= */
+
+.report-panel {
+  width: 100%;
+  min-height: 520px;
+
+  padding: 25px;
+
+  border: 1px solid #dfe6ef;
+  border-radius: 12px;
+
+  background: #ffffff;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   PANEL HEADER
+========================= */
+
+.report-panel-heading {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding-bottom: 20px;
+
+  border-bottom: 1px solid #edf1f5;
+}
+
+.report-chart-icon {
+  width: 42px;
+  height: 42px;
+
+  flex: 0 0 42px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 10px;
+
+  background: #edf4fd;
+  color: #174d9b;
+}
+
+.report-panel-heading h2 {
+  margin: 0 0 5px;
+
+  color: #183153;
+
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.report-panel-heading p {
+  margin: 0;
+
+  color: #8490a0;
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+
+/* =========================
+   EMPTY STATE
+========================= */
+
+.report-empty {
+  min-height: 390px;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  padding: 40px 20px;
+
+  text-align: center;
+
+  box-sizing: border-box;
+}
+
+.report-empty-icon {
+  width: 58px;
+  height: 58px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 14px;
+
+  background: #edf4fd;
+  color: #174d9b;
+}
+
+.report-empty h3 {
+  margin: 16px 0 7px;
+
+  color: #26364d;
+
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.report-empty p {
+  max-width: 500px;
+
+  margin: 0;
+
+  color: #8994a4;
+
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+
+/* =========================
+   UPLOAD BUTTON
+========================= */
+
+.report-upload-button {
+  margin-top: 22px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  min-height: 38px;
+
+  padding: 0 17px;
+
+  border: 0;
+  border-radius: 7px;
+
+  background: #174d9b;
+  color: #ffffff;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.report-upload-button:hover {
+  background: #123e80;
+}
+
+.report-upload-button:active {
+  transform: translateY(1px);
+}
+
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 900px) {
+
+  .reports-content {
+    padding: 32px 28px 50px;
+  }
+
+  .reports-header h1 {
+    font-size: 36px;
+  }
+
+}
+
+
+@media (max-width: 700px) {
+
+  .reports-content {
+    padding: 28px 20px 40px;
+  }
+
+  .reports-header {
+    margin-bottom: 22px;
+  }
+
+  .reports-header h1 {
+    font-size: 32px;
+  }
+
+  .reports-header p {
+    font-size: 13px;
+  }
+
+  .report-panel {
+    padding: 20px;
+  }
+
+  .report-panel-heading {
+    align-items: flex-start;
+  }
+
+  .report-empty {
+    min-height: 340px;
+
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+}
+
+
+@media (max-width: 500px) {
+
+  .reports-header h1 {
+    font-size: 28px;
+  }
+
+  .report-panel-heading h2 {
+    font-size: 15px;
+  }
+
+  .report-panel-heading p {
+    font-size: 10px;
+  }
+
+  .report-empty h3 {
+    font-size: 16px;
+  }
+
+  .report-empty p {
+    font-size: 11px;
+  }
+
+}

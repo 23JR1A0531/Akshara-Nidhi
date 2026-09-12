@@ -58,72 +58,91 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="an-sidebar">
-      <div className="an-sidebar-brand">
-        <div className="an-brand-icon">
+    <aside className="sidebar">
+
+      <div className="brand">
+
+        <div className="brand-icon">
           <Database size={21} />
         </div>
 
-        <div className="an-brand-text">
-          <strong>Akshara Nidhi</strong>
+        <div className="brand-text">
+          <h2>Akshara Nidhi</h2>
           <span>Certificate Intelligence</span>
         </div>
+
       </div>
 
-      <div className="an-sidebar-label">
+      <div className="menu-label">
         ADMIN PANEL
       </div>
 
-      <nav className="an-sidebar-nav">
+      <nav className="sidebar-menu">
+
         {navigationItems.map((item) => {
           const Icon = item.icon;
 
           const isActive =
             item.path === "/dashboard"
-              ? currentPath === "/" || currentPath === "/dashboard"
+              ? currentPath === "/" ||
+                currentPath === "/dashboard"
               : currentPath.startsWith(item.path);
 
           return (
             <button
               key={item.path}
               type="button"
-              className={`an-sidebar-item ${
+              className={`menu-item ${
                 isActive ? "active" : ""
               }`}
               onClick={() => navigate(item.path)}
             >
               <Icon size={18} />
-              <span>{item.label}</span>
+
+              <span>
+                {item.label}
+              </span>
             </button>
           );
         })}
+
       </nav>
 
-      <div className="an-sidebar-bottom">
-        <div className="an-ai-ready">
-          <div className="an-ai-icon">
+      <div className="sidebar-bottom">
+
+        <div className="security-box">
+
+          <div className="security-icon">
             <CheckCircle2 size={16} />
           </div>
 
           <div>
-            <strong>AI Extraction Ready</strong>
+            <strong>
+              AI Extraction Ready
+            </strong>
 
             <p>
               Certificates will be processed
               automatically after upload.
             </p>
           </div>
+
         </div>
 
         <button
           type="button"
-          className="an-logout"
+          className="menu-item logout"
           onClick={handleLogout}
         >
           <LogOut size={18} />
-          <span>Logout</span>
+
+          <span>
+            Logout
+          </span>
         </button>
+
       </div>
+
     </aside>
   );
 }
