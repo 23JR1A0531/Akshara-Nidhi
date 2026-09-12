@@ -10,6 +10,8 @@ class Config:
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
     DB_HOST = "localhost"
     DB_PORT = 3306
     DB_USER = "root"

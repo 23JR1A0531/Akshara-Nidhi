@@ -1,4 +1,5 @@
 from db import get_db_connection
+import json
 
 
 def create_certificate(
@@ -13,7 +14,8 @@ def create_certificate(
     course_name=None,
     score=None,
     certificate_date=None,
-    roll_number=None
+    roll_number=None,
+    extracted_data=None
 ):
     connection = get_db_connection()
     cursor = connection.cursor()
@@ -32,13 +34,21 @@ def create_certificate(
             course_name,
             score,
             certificate_date,
-            roll_number
+            roll_number,
+            extracted_data
         )
         VALUES (
             %s, %s, %s, %s, %s, %s,
-            %s, %s, %s, %s, %s, %s
+            %s, %s, %s, %s, %s, %s,
+            %s
         )
     """
+
+    extracted_json = (
+        json.dumps(extracted_data)
+        if extracted_data is not None
+        else None
+    )
 
     cursor.execute(
         query,
@@ -54,7 +64,8 @@ def create_certificate(
             course_name,
             score,
             certificate_date,
-            roll_number
+            roll_number,
+            extracted_json
         )
     )
 
@@ -87,6 +98,7 @@ def get_certificates_by_project(project_id):
                score,
                certificate_date,
                roll_number,
+               extracted_data,
                processing_status,
                processing_error
         FROM certificates
@@ -99,6 +111,11 @@ def get_certificates_by_project(project_id):
 
     cursor.close()
     connection.close()
+
+    for certificate in certificates:
+        certificate["extracted_data"] = parse_extracted_data(
+            certificate.get("extracted_data")
+        )
 
     return certificates
 
@@ -122,6 +139,7 @@ def get_certificates_by_sheet(sheet_id):
                score,
                certificate_date,
                roll_number,
+               extracted_data,
                processing_status,
                processing_error
         FROM certificates
@@ -134,6 +152,11 @@ def get_certificates_by_sheet(sheet_id):
 
     cursor.close()
     connection.close()
+
+    for certificate in certificates:
+        certificate["extracted_data"] = parse_extracted_data(
+            certificate.get("extracted_data")
+        )
 
     return certificates
 
@@ -157,6 +180,7 @@ def get_certificates_by_upload_link(upload_link_id):
                score,
                certificate_date,
                roll_number,
+               extracted_data,
                processing_status,
                processing_error
         FROM certificates
@@ -169,6 +193,11 @@ def get_certificates_by_upload_link(upload_link_id):
 
     cursor.close()
     connection.close()
+
+    for certificate in certificates:
+        certificate["extracted_data"] = parse_extracted_data(
+            certificate.get("extracted_data")
+        )
 
     return certificates
 
@@ -192,6 +221,7 @@ def get_certificate_by_id(certificate_id):
                score,
                certificate_date,
                roll_number,
+               extracted_data,
                processing_status,
                processing_error
         FROM certificates
@@ -203,6 +233,11 @@ def get_certificate_by_id(certificate_id):
 
     cursor.close()
     connection.close()
+
+    if certificate:
+        certificate["extracted_data"] = parse_extracted_data(
+            certificate.get("extracted_data")
+        )
 
     return certificate
 
@@ -280,6 +315,7 @@ def search_certificates(search_term):
                score,
                certificate_date,
                roll_number,
+               extracted_data,
                processing_status,
                processing_error
         FROM certificates
@@ -307,4 +343,32 @@ def search_certificates(search_term):
     cursor.close()
     connection.close()
 
+    for certificate in certificates:
+        certificate["extracted_data"] = parse_extracted_data(
+            certificate.get("extracted_data")
+        )
+
     return certificates
+
+
+def parse_extracted_data(extracted_data):
+    """
+    Convert MySQL JSON data into a Python dictionary.
+
+    MySQL connector may return JSON data either as a Python
+    dictionary or as a JSON string depending on configuration.
+    """
+
+    if extracted_data is None:
+        return None
+
+    if isinstance(extracted_data, dict):
+        return extracted_data
+
+    if isinstance(extracted_data, str):
+        try:
+            return json.loads(extracted_data)
+        except json.JSONDecodeError:
+            return None
+
+    return None

@@ -2,8 +2,10 @@ from auth import generate_token, token_required, admin_required
 from flask import Flask, jsonify, request
 from werkzeug.utils import secure_filename
 
+import mysql.connector
 import secrets
 import os
+import json
 
 from models.user import (
     create_user,
@@ -52,10 +54,18 @@ from services.ocr_service import (
 )
 
 from services.extract_service import extract_certificate_data
+
+from services.ai_extract_service import (
+    extract_requested_fields,
+    extract_all_meaningful_fields
+)
+
 from services.excel_service import create_certificates_excel
 
 
 app = Flask(__name__)
+
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
 
 
 # ==============================
@@ -102,6 +112,11 @@ def register():
 
     data = request.get_json()
 
+    if not data:
+        return jsonify({
+            "message": "Request body is required"
+        }), 400
+
     name = data.get("name")
     email = data.get("email")
     password = data.get("password")
@@ -133,11 +148,15 @@ def register():
 # ==============================
 # Login
 # ==============================
-
 @app.route("/api/login", methods=["POST"])
 def login():
 
     data = request.get_json()
+
+    if not data:
+        return jsonify({
+            "message": "Request body is required"
+        }), 400
 
     email = data.get("email")
     password = data.get("password")
@@ -162,13 +181,20 @@ def login():
             "message": "Invalid email or password"
         }), 401
 
+    token = generate_token(
+        user["id"],
+        user["role"]
+    )
+
     return jsonify({
         "message": "Login successful",
+        "token": token,
         "user_id": user["id"],
         "name": user["name"],
         "email": user["email"],
         "role": user["role"]
     }), 200
+
 
 
 # ==============================
@@ -191,11 +217,18 @@ def create_project_api():
             "message": "Project name is required"
         }), 400
 
-    project_id = create_project(
-        project_name,
-        description,
-        created_by
-    )
+    try:
+        project_id = create_project(
+            project_name,
+            description,
+            created_by
+        )
+    except mysql.connector.Error as e:
+        if e.errno == 1062:
+            return jsonify({
+                "message": "Project name already exists"
+            }), 409
+        raise
 
     return jsonify({
         "message": "Project created successfully",
@@ -253,11 +286,18 @@ def update_project_api(project_id):
             "message": "Project name is required"
         }), 400
 
-    updated = update_project(
-        project_id,
-        project_name,
-        description
-    )
+    try:
+        updated = update_project(
+            project_id,
+            project_name,
+            description
+        )
+    except mysql.connector.Error as e:
+        if e.errno == 1062:
+            return jsonify({
+                "message": "Project name already exists"
+            }), 409
+        raise
 
     if not updated:
         return jsonify({
@@ -705,7 +745,70 @@ def upload_certificate():
     uploaded_by = request.form.get("uploaded_by")
     certificate_type = request.form.get("certificate_type")
 
-    # For link-based uploads, token is required.
+    # ==============================
+    # Extraction Configuration
+    # ==============================
+
+    extraction_mode = request.form.get(
+        "extraction_mode",
+        "ai"
+    ).strip().lower()
+
+    requested_fields_raw = request.form.get(
+        "requested_fields"
+    )
+
+    if extraction_mode not in {
+        "ai",
+        "manual"
+    }:
+        return jsonify({
+            "message": (
+                "Invalid extraction_mode. "
+                "Use 'ai' or 'manual'"
+            )
+        }), 400
+
+    requested_fields = []
+
+    if requested_fields_raw:
+
+        try:
+            requested_fields = json.loads(
+                requested_fields_raw
+            )
+        except Exception:
+            return jsonify({
+                "message": (
+                    "requested_fields must be valid JSON"
+                )
+            }), 400
+
+        if not isinstance(
+            requested_fields,
+            list
+        ):
+            return jsonify({
+                "message": (
+                    "requested_fields must be a JSON array"
+                )
+            }), 400
+
+    if (
+        extraction_mode == "manual"
+        and not requested_fields
+    ):
+        return jsonify({
+            "message": (
+                "requested_fields are required "
+                "for manual extraction"
+            )
+        }), 400
+
+    # ==============================
+    # Upload Link Validation
+    # ==============================
+
     if upload_token:
 
         link = get_active_upload_link_by_token(
@@ -714,7 +817,10 @@ def upload_certificate():
 
         if not link:
             return jsonify({
-                "message": "Upload link is invalid, expired, or deactivated"
+                "message": (
+                    "Upload link is invalid, "
+                    "expired, or deactivated"
+                )
             }), 403
 
         project_id = link["project_id"]
@@ -725,7 +831,9 @@ def upload_certificate():
 
         if not project_id or not sheet_id:
             return jsonify({
-                "message": "project_id and sheet_id are required"
+                "message": (
+                    "project_id and sheet_id are required"
+                )
             }), 400
 
         try:
@@ -736,16 +844,31 @@ def upload_certificate():
         except ValueError:
 
             return jsonify({
-                "message": "project_id and sheet_id must be valid integers"
+                "message": (
+                    "project_id and sheet_id "
+                    "must be valid integers"
+                )
             }), 400
 
         if upload_link_id:
+
             try:
-                upload_link_id = int(upload_link_id)
+                upload_link_id = int(
+                    upload_link_id
+                )
+
             except ValueError:
+
                 return jsonify({
-                    "message": "upload_link_id must be a valid integer"
+                    "message": (
+                        "upload_link_id must be "
+                        "a valid integer"
+                    )
                 }), 400
+
+    # ==============================
+    # Uploaded By
+    # ==============================
 
     if not uploaded_by:
         return jsonify({
@@ -754,15 +877,25 @@ def upload_certificate():
 
     try:
 
-        uploaded_by = int(uploaded_by)
+        uploaded_by = int(
+            uploaded_by
+        )
 
     except ValueError:
 
         return jsonify({
-            "message": "uploaded_by must be a valid integer"
+            "message": (
+                "uploaded_by must be a valid integer"
+            )
         }), 400
 
-    sheet = get_sheet_by_id(sheet_id)
+    # ==============================
+    # Sheet Validation
+    # ==============================
+
+    sheet = get_sheet_by_id(
+        sheet_id
+    )
 
     if not sheet:
         return jsonify({
@@ -771,26 +904,62 @@ def upload_certificate():
 
     if sheet["project_id"] != project_id:
         return jsonify({
-            "message": "Sheet does not belong to the specified project"
+            "message": (
+                "Sheet does not belong to "
+                "the specified project"
+            )
         }), 400
 
-    filename = secure_filename(file.filename)
+    # ==============================
+    # Save File
+    # ==============================
+
+    original_filename = secure_filename(
+        file.filename
+    )
+
+    # Generate a unique stored filename so two uploads with the
+    # same original filename never overwrite each other.
+    name, extension = os.path.splitext(original_filename)
+    stored_filename = original_filename
+    counter = 1
+
+    while os.path.exists(
+        os.path.join(app.config["UPLOAD_FOLDER"], stored_filename)
+    ):
+        stored_filename = f"{name}_{counter}{extension}"
+        counter += 1
 
     file_path = os.path.join(
         app.config["UPLOAD_FOLDER"],
-        filename
+        stored_filename
     )
 
     db_file_path = os.path.join(
         "uploads",
-        filename
+        stored_filename
     )
 
     file.save(file_path)
 
+    filename = stored_filename
+
+    # Reject empty files before OCR/PDF processing
+    if os.path.getsize(file_path) == 0:
+        os.remove(file_path)
+        return jsonify({
+            "message": "Uploaded file is empty"
+        }), 400
+
     try:
 
-        if filename.lower().endswith(".pdf"):
+        # ==============================
+        # OCR
+        # ==============================
+
+        if filename.lower().endswith(
+            ".pdf"
+        ):
 
             extracted_text = extract_text_from_pdf(
                 file_path
@@ -802,9 +971,144 @@ def upload_certificate():
                 file_path
             )
 
-        extracted_data = extract_certificate_data(
-            extracted_text
+        if (
+            not extracted_text
+            or not extracted_text.strip()
+        ):
+
+            return jsonify({
+                "message": (
+                    "No readable text could be "
+                    "extracted from the certificate"
+                )
+            }), 422
+
+        # ==============================
+        # Extraction
+        # ==============================
+
+        if extraction_mode == "manual":
+
+            extracted_data = extract_requested_fields(
+                extracted_text,
+                requested_fields
+            )
+
+        else:
+
+            extracted_data = extract_all_meaningful_fields(
+                extracted_text
+            )
+
+        if not isinstance(
+            extracted_data,
+            dict
+        ):
+
+            return jsonify({
+                "message": (
+                    "Extraction service returned "
+                    "invalid data"
+                )
+            }), 500
+
+        # ==============================
+        # Standard Field Mapping
+        # ==============================
+
+        def get_field(
+            data,
+            possible_keys
+        ):
+
+            for key in possible_keys:
+
+                if key in data:
+
+                    value = data[key]
+
+                    if (
+                        value is not None
+                        and str(value).strip() != ""
+                    ):
+                        return value
+
+            return None
+
+        student_name = get_field(
+            extracted_data,
+            [
+                "name",
+                "Name",
+                "student_name",
+                "student name",
+                "recipient_name",
+                "recipient name",
+                "participant_name",
+                "participant name"
+            ]
         )
+
+        course_name = get_field(
+            extracted_data,
+            [
+                "course",
+                "Course",
+                "course_name",
+                "course name",
+                "programme_name",
+                "programme name",
+                "program_name",
+                "program name"
+            ]
+        )
+
+        score = get_field(
+            extracted_data,
+            [
+                "score",
+                "Score",
+                "percentage",
+                "Percentage",
+                "grade",
+                "Grade",
+                "marks",
+                "Marks"
+            ]
+        )
+
+        certificate_date = get_field(
+            extracted_data,
+            [
+                "date",
+                "Date",
+                "certificate_date",
+                "certificate date",
+                "issue_date",
+                "issue date",
+                "start_date",
+                "start date"
+            ]
+        )
+
+        roll_number = get_field(
+            extracted_data,
+            [
+                "roll_number",
+                "roll number",
+                "Roll Number",
+                "roll_no",
+                "Roll No",
+                "registration_number",
+                "registration number"
+            ]
+        )
+
+        # ==============================
+        # Create Certificate
+        # Dynamic JSON is stored
+        # directly during INSERT
+        # ==============================
 
         certificate_id = create_certificate(
             project_id,
@@ -814,28 +1118,50 @@ def upload_certificate():
             db_file_path,
             certificate_type,
             uploaded_by,
-            extracted_data.get("name"),
-            extracted_data.get("course"),
-            extracted_data.get("score"),
-            extracted_data.get("date"),
-            extracted_data.get("roll_number")
+            student_name,
+            course_name,
+            score,
+            certificate_date,
+            roll_number,
+            extracted_data
         )
 
     except Exception as error:
+
+        # Remove the uploaded file if certificate processing fails.
+        # This prevents failed/orphaned files from remaining in uploads.
+        if os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except OSError:
+                pass
 
         return jsonify({
             "message": "Certificate processing failed",
             "error": str(error)
         }), 500
 
+    # ==============================
+    # Response
+    # ==============================
+
     return jsonify({
-        "message": "Certificate uploaded and processed successfully",
+        "message": (
+            "Certificate uploaded and "
+            "processed successfully"
+        ),
         "certificate_id": certificate_id,
         "project_id": project_id,
         "sheet_id": sheet_id,
         "upload_link_id": upload_link_id,
         "file_name": filename,
         "file_path": db_file_path,
+        "extraction_mode": extraction_mode,
+        "requested_fields": (
+            requested_fields
+            if extraction_mode == "manual"
+            else None
+        ),
         "extracted_data": extracted_data
     }), 201
 
@@ -848,7 +1174,9 @@ def upload_certificate():
     "/api/projects/<int:project_id>/certificates",
     methods=["GET"]
 )
-def get_project_certificates_api(project_id):
+def get_project_certificates_api(
+    project_id
+):
 
     certificates = get_certificates_by_project(
         project_id
@@ -868,9 +1196,13 @@ def get_project_certificates_api(project_id):
     "/api/sheets/<int:sheet_id>/certificates",
     methods=["GET"]
 )
-def get_sheet_certificates_api(sheet_id):
+def get_sheet_certificates_api(
+    sheet_id
+):
 
-    sheet = get_sheet_by_id(sheet_id)
+    sheet = get_sheet_by_id(
+        sheet_id
+    )
 
     if not sheet:
         return jsonify({
@@ -896,7 +1228,9 @@ def get_sheet_certificates_api(sheet_id):
     "/api/upload-links/<int:link_id>/certificates",
     methods=["GET"]
 )
-def get_upload_link_certificates_api(link_id):
+def get_upload_link_certificates_api(
+    link_id
+):
 
     certificates = get_certificates_by_upload_link(
         link_id
@@ -916,7 +1250,9 @@ def get_upload_link_certificates_api(link_id):
     "/api/certificates/<int:certificate_id>",
     methods=["GET"]
 )
-def get_certificate_api(certificate_id):
+def get_certificate_api(
+    certificate_id
+):
 
     certificate = get_certificate_by_id(
         certificate_id
@@ -927,7 +1263,9 @@ def get_certificate_api(certificate_id):
             "message": "Certificate not found"
         }), 404
 
-    return jsonify(certificate), 200
+    return jsonify(
+        certificate
+    ), 200
 
 
 # ==============================
@@ -940,7 +1278,9 @@ def get_certificate_api(certificate_id):
 )
 @token_required
 @admin_required
-def delete_certificate_api(certificate_id):
+def delete_certificate_api(
+    certificate_id
+):
 
     deleted = delete_certificate(
         certificate_id
@@ -957,7 +1297,7 @@ def delete_certificate_api(certificate_id):
 
 
 # ==============================
-# Update Certificate Processing Status
+# Update Certificate Status
 # ==============================
 
 @app.route(
@@ -966,7 +1306,9 @@ def delete_certificate_api(certificate_id):
 )
 @token_required
 @admin_required
-def update_certificate_status_api(certificate_id):
+def update_certificate_status_api(
+    certificate_id
+):
 
     data = request.get_json()
 
@@ -975,8 +1317,13 @@ def update_certificate_status_api(certificate_id):
             "message": "Request body is required"
         }), 400
 
-    processing_status = data.get("processing_status")
-    processing_error = data.get("processing_error")
+    processing_status = data.get(
+        "processing_status"
+    )
+
+    processing_error = data.get(
+        "processing_error"
+    )
 
     allowed_statuses = {
         "uploaded",
@@ -1002,7 +1349,9 @@ def update_certificate_status_api(certificate_id):
         }), 404
 
     return jsonify({
-        "message": "Certificate status updated successfully",
+        "message": (
+            "Certificate status updated successfully"
+        ),
         "certificate_id": certificate_id,
         "processing_status": processing_status
     }), 200
@@ -1045,7 +1394,9 @@ def search_certificates_api():
     "/api/projects/<int:project_id>/certificates/export",
     methods=["GET"]
 )
-def export_project_certificates_api(project_id):
+def export_project_certificates_api(
+    project_id
+):
 
     certificates = get_certificates_by_project(
         project_id
@@ -1053,7 +1404,10 @@ def export_project_certificates_api(project_id):
 
     if not certificates:
         return jsonify({
-            "message": "No certificates found for this project"
+            "message": (
+                "No certificates found "
+                "for this project"
+            )
         }), 404
 
     export_folder = os.path.join(
@@ -1077,8 +1431,12 @@ def export_project_certificates_api(project_id):
     )
 
     return jsonify({
-        "message": "Certificates exported successfully",
-        "file_name": f"project_{project_id}_certificates.xlsx",
+        "message": (
+            "Certificates exported successfully"
+        ),
+        "file_name": (
+            f"project_{project_id}_certificates.xlsx"
+        ),
         "file_path": os.path.join(
             "uploads",
             "exports",
@@ -1095,9 +1453,13 @@ def export_project_certificates_api(project_id):
     "/api/sheets/<int:sheet_id>/certificates/export",
     methods=["GET"]
 )
-def export_sheet_certificates_api(sheet_id):
+def export_sheet_certificates_api(
+    sheet_id
+):
 
-    sheet = get_sheet_by_id(sheet_id)
+    sheet = get_sheet_by_id(
+        sheet_id
+    )
 
     if not sheet:
         return jsonify({
@@ -1110,7 +1472,10 @@ def export_sheet_certificates_api(sheet_id):
 
     if not certificates:
         return jsonify({
-            "message": "No certificates found for this sheet"
+            "message": (
+                "No certificates found "
+                "for this sheet"
+            )
         }), 404
 
     export_folder = os.path.join(
@@ -1134,8 +1499,12 @@ def export_sheet_certificates_api(sheet_id):
     )
 
     return jsonify({
-        "message": "Sheet certificates exported successfully",
-        "file_name": f"sheet_{sheet_id}_certificates.xlsx",
+        "message": (
+            "Sheet certificates exported successfully"
+        ),
+        "file_name": (
+            f"sheet_{sheet_id}_certificates.xlsx"
+        ),
         "file_path": os.path.join(
             "uploads",
             "exports",
