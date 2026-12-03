@@ -1,16 +1,53 @@
-# React + Vite
+# Akshara Nidhi – Automated Certificate Data Extraction Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Overview
 
-Currently, two official plugins are available:
+Akshara Nidhi is a web-based platform designed to simplify certificate data collection and management by automating the extraction of information from certificates.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Traditionally, faculty members manually enter certificate details into Excel sheets, which can be time-consuming. This platform uses the Google Gemini API to extract relevant information and organizes it into structured Excel records, reducing manual effort.
 
-## React Compiler
+## Key Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Automated Data Extraction:** Extracts relevant information from uploaded certificates using the Google Gemini API.
+- **Single & Bulk Upload:** Supports uploading individual certificates as well as multiple certificates.
+- **Excel Integration:** Organizes extracted certificate details into Excel sheets using OpenPyXL.
+- **Student Upload Links:** Provides shareable links through which students can submit their certificates.
+- **Centralized Record Management:** Simplifies the collection and organization of faculty and student certificate records.
+- **Certificate Processing:** Tested the extraction workflow with 50+ certificates.
 
-## Expanding the Oxlint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+| Category | Technologies |
+|---|---|
+| Frontend | React.js, JavaScript |
+| Backend | Python, Flask |
+| Database | MySQL |
+| AI Integration | Google Gemini API |
+| Excel Processing | OpenPyXL |
+| Version Control | Git, GitHub |
+
+## How It Works
+
+1. Faculty members or students upload certificates through the platform.
+2. Uploaded certificates are processed using the Google Gemini API.
+3. Relevant certificate information is extracted automatically.
+4. OpenPyXL is used to organize the extracted information into Excel sheets.
+5. Faculty members can manage the collected certificate records in a centralized manner.
+
+## Project Objective
+
+The primary objective of Akshara Nidhi is to reduce repetitive manual data entry, simplify certificate collection, and improve the organization and management of academic certificate records.
+
+## Project Status
+
+**Currently Under Development**
+
+Akshara Nidhi is currently under active development. We are working on additional modifications, improvements, and feature enhancements to improve the platform's functionality and user experience.
+
+## Deployment
+
+The application has been deployed on Render for departmental use.
+
+---
+
+**Akshara Nidhi – Simplifying Certificate Data Extraction and Record Management.**
